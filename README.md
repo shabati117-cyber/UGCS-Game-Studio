@@ -8,6 +8,11 @@ A reusable, modular studio foundation for planning and building multiple games, 
 - Unity import, compilation, device testing and APK creation have **not** yet been run.
 - A real Unity 6 editor environment is required for those checks.
 
+## Browser workspace
+- `studio/index.html` — Arabic right-to-left project workspace for creating local project records, configuring vehicle data and mobile controls, and exporting JSON manifests.
+- Open `studio/index.html` in a modern browser. Its saved project list stays in that browser's local storage; it does not publish projects or build games.
+- Automated markup and interface-contract checks run with the Python test suite.
+
 ## Principles
 1. Keep the studio reusable across separate game projects.
 2. Prefer free tools and assets with clearly documented licenses.
@@ -22,7 +27,7 @@ A reusable, modular studio foundation for planning and building multiple games, 
 - `docs/` — architecture, setup, roadmap, quality and module contracts.
 - `templates/` — reusable game design templates.
 - `tools/` — project generation and validation tools (planned).
-- `.github/workflows/` — automated repository checks (planned).
+- `.github/workflows/` — automated repository checks.
 
 ## Development order
 1. Repository and runtime foundation.
