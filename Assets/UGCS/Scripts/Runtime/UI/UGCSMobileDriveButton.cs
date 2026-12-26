@@ -23,6 +23,12 @@ namespace UGCS.UI
         [SerializeField] private UGCSMobileDriveInput driveInput;
         [SerializeField] private DriveButtonAction action;
 
+        public void BindInput(UGCSMobileDriveInput value)
+        {
+            ReleaseAction();
+            driveInput = value;
+        }
+
         public void OnPointerDown(PointerEventData eventData)
         {
             if (driveInput == null) return;
