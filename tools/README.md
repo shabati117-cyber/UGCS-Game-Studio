@@ -10,7 +10,7 @@ python tools/ugcs.py validate
 ```
 
 ## Create a game workspace
-This creates three starter documents under `Games/<id>/`. It refuses to overwrite an existing game folder.
+This creates a game workspace under `Games/<id>/` with a README, design brief, asset register, and a `manifest.json` compatible with `schemas/project-manifest.schema.json`. It refuses to overwrite an existing game folder.
 
 ```bash
 python tools/ugcs.py create-game --id village-drive --title "Village Drive"
