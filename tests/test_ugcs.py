@@ -1,9 +1,11 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "ugcs.py"
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "tools" / "ugcs.py"
 SPEC = importlib.util.spec_from_file_location("ugcs", MODULE_PATH)
 ugcs = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ugcs)
@@ -28,6 +30,20 @@ class UgcsToolTests(unittest.TestCase):
             ugcs.create_game(root, "demo-game", "Demo Game")
             with self.assertRaises(FileExistsError):
                 ugcs.create_game(root, "demo-game", "Replacement")
+
+    def test_all_json_schemas_are_valid_json_and_versioned(self):
+        schema_dir = ROOT / "schemas"
+        schemas = sorted(schema_dir.glob("*.schema.json"))
+        self.assertGreaterEqual(len(schemas), 3)
+        for path in schemas:
+            with self.subTest(schema=path.name):
+                schema = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(schema.get("$schema"), "https://json-schema.org/draft/2020-12/schema")
+                self.assertEqual(schema.get("type"), "object")
+                self.assertIn("schemaVersion", schema.get("properties", {}))
+
+    def test_repository_validator_accepts_current_tree(self):
+        self.assertEqual(ugcs.validate(ROOT), [])
 
 
 if __name__ == "__main__":
