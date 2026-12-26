@@ -207,7 +207,8 @@ function loadFJ40Model(){
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
- },undefined,err=>console.warn('FJ40 GLB not available yet; keeping fallback vehicle.',err));
+  document.querySelector('#hint').textContent='تم تحميل موديل FJ40 ثلاثي الأبعاد الأصلي.';
+ },undefined,err=>{console.warn('FJ40 GLB not available yet; keeping fallback vehicle.',err);document.querySelector('#hint').textContent='موديل FJ40 الأصلي لم يُرفع إلى مجلد assets بعد؛ المعروض حاليًا نموذج مؤقت.';});
 }
 loadFJ40Model();
 const bodyPicker=document.querySelector('#bodyColor'),roofPicker=document.querySelector('#roofColor'),stripeToggle=document.querySelector('#stripeToggle');
