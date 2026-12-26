@@ -85,7 +85,7 @@ const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,meta
 const groundMat=mat(0x718365),rockMat=mat(0x77766c),roadMat=mat(0x897b65),stone=mat(0x9a8d78),dark=mat(0x242b2b),glass= new THREE.MeshStandardMaterial({color:0x314e50,roughness:.24,metalness:.35}),rubber=mat(0x17191a),rim=mat(0xb9b7a9,.35,.7),gold=mat(0xc49b4c,.35,.55);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700,100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Irregular mountain ridges and a broad valley wall.
-function ridge(x,z,sx,sy,sz,color){const g=new THREE.SphereGeometry(1,18,12);const o=new THREE.Mesh(g,mat(color));o.position.set(x,sy*.35,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+function ridge(x,z,sx,sy,sz,color){const g=new THREE.SphereGeometry(1,18,12);const o=new THREE.Mesh(g,mat(color));o.position.set(x,sy*.35,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;o.userData.solidEllipse={x,z,rx:sx*.82,rz:sz*.82};scene.add(o)}
 for(let i=0;i<34;i++){let x=(i%9-4)*62+(Math.random()-.5)*20,z=-180-Math.floor(i/9)*100;ridge(x,z,35+Math.random()*35,35+Math.random()*75,48+Math.random()*30, i%3?0x777d72:0x8d8c7d)}
 // Keep the ridge behind the starting area; the previous ridge crossed the road and buried the spawn point.
 for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,330,28,45+Math.random()*45,55,0x666f65)}
@@ -327,8 +327,8 @@ function createYemeniPedestrian(){
 const pedestrian=createYemeniPedestrian();pedestrian.visible=false;scene.add(pedestrian);
 const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle');
 let running=false,footYaw=0,walkPhase=0;
-const solidObstacles=[];scene.traverse(o=>{if(o.userData?.solid)solidObstacles.push(o.userData.solid)});
-function blockedAt(x,z,clearance=1){return solidObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+clearance)}
+const solidObstacles=[];scene.traverse(o=>{if(o.userData?.solid)solidObstacles.push(o.userData.solid);if(o.userData?.solidEllipse){const e=o.userData.solidEllipse;let roadPasses=false;for(let k=0;k<=100;k++){const p=curve.getPointAt(k/100);if(((p.x-e.x)/e.rx)**2+((p.z-e.z)/e.rz)**2<1.12){roadPasses=true;break}}if(!roadPasses)solidObstacles.push(e)}});
+function blockedAt(x,z,clearance=1){return solidObstacles.some(o=>o.rx?(((x-o.x)/(o.rx+clearance))**2+((z-o.z)/(o.rz+clearance))**2<1):Math.hypot(x-o.x,z-o.z)<o.r+clearance)}
 gearSelect.addEventListener('change',()=>{
  if(Math.abs(speed)>.15){gearSelect.value=gear;document.querySelector('#hint').textContent='أوقف السيارة تمامًا قبل تغيير وضع القير.';return}
  gear=gearSelect.value;gas=false;
@@ -381,7 +381,7 @@ wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
-const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+const cameraYaw=onFoot?footYaw:yaw;const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
 let targetPos,targetLook;
 if(onFoot){targetPos=pedestrian.position.clone().add(new THREE.Vector3(0,3.2,0)).addScaledVector(forward,-5.8);targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.1,0))}
 else if(inside){targetPos=car.position.clone().add(new THREE.Vector3(-.12,1.82,0)).addScaledVector(forward,-.18);targetLook=car.position.clone().add(new THREE.Vector3(0,1.55,0)).addScaledVector(forward,22)}
