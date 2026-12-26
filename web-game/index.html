@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102b2c"><title>UGCS | تجربة القيادة</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a8c6c4;font-family:system-ui,Tahoma,Arial;color:#fff;touch-action:none}
+#view{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.pill{background:#092326d9;border:1px solid #d6b66b88;border-radius:14px;padding:9px 13px;font-size:13px;backdrop-filter:blur(8px)}
+#speed{font-size:20px;font-weight:800;color:#f1cf7a}
+#hint{position:fixed;top:65px;left:12px;background:#092326b8;border-radius:12px;padding:8px 11px;font-size:12px;max-width:210px}
+#controls{position:fixed;bottom:18px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.group{display:flex;gap:10px;align-items:end;pointer-events:auto}
+.ctrl{width:66px;height:66px;border-radius:20px;border:1px solid #e3c47799;background:#092326d9;color:white;font-size:24px;font-weight:700;box-shadow:0 5px 18px #0005;touch-action:none}
+.ctrl.wide{width:76px;height:76px;background:#17494bdf}.ctrl.small{width:58px;height:48px;font-size:13px;border-radius:14px}
+.ctrl:active,.ctrl.down{background:#a47c35}
+#help{position:fixed;bottom:112px;right:16px;font-size:11px;color:#fff;background:#092326a8;border-radius:10px;padding:7px 10px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#102b2c;color:#f1cf7a;font-weight:700;z-index:5}
+#error{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;background:#102b2c;z-index:8}
+@media(min-width:800px){.ctrl{width:74px;height:74px}#controls{left:5%;right:5%;bottom:28px}}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="loading">جارٍ تجهيز تجربة القيادة…</div><div id="error"></div>
+<div id="top"><div class="pill">UGCS · تجربة قيادة ثلاثية الأبعاد</div><div class="pill"><span id="speed">0</span> km/h</div></div>
+<div id="hint">نسخة متصفح تجريبية — ليست تصويرًا نهائيًا للقرية.</div>
+<div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
+<div id="controls">
+ <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button></div>
+ <div class="group"><button class="ctrl small" id="camera">الكاميرا</button><button class="ctrl" data-act="brake">فرامل</button><button class="ctrl wide" data-act="gas">تسارع</button></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+try{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dc2c5);scene.fog=new THREE.Fog(0x9dc2c5,100,520);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.querySelector('#view').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f3f0,0x59604a,2.0));
+const sun=new THREE.DirectionalLight(0xffe3b0,2.2);sun.position.set(-90,150,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const groundMat=mat(0x718365),rockMat=mat(0x77766c),roadMat=mat(0x897b65),stone=mat(0x9a8d78),dark=mat(0x242b2b),glass= new THREE.MeshStandardMaterial({color:0x314e50,roughness:.24,metalness:.35}),rubber=mat(0x17191a),rim=mat(0xb9b7a9,.35,.7),gold=mat(0xc49b4c,.35,.55);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700,100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Irregular mountain ridges and a broad valley wall.
+function ridge(x,z,sx,sy,sz,color){const g=new THREE.SphereGeometry(1,18,12);const o=new THREE.Mesh(g,mat(color));o.position.set(x,sy*.35,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+for(let i=0;i<34;i++){let x=(i%9-4)*62+(Math.random()-.5)*20,z=-180-Math.floor(i/9)*100;ridge(x,z,35+Math.random()*35,35+Math.random()*75,48+Math.random()*30, i%3?0x777d72:0x8d8c7d)}
+for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,145,28,45+Math.random()*45,55,0x666f65)}
+// Winding hillside road ribbon
+const pts=[new THREE.Vector3(0,.18,210),new THREE.Vector3(-8,.2,160),new THREE.Vector3(12,.25,110),new THREE.Vector3(22,.35,65),new THREE.Vector3(4,.5,20),new THREE.Vector3(-24,.6,-25),new THREE.Vector3(-14,.8,-75),new THREE.Vector3(18,1,-120),new THREE.Vector3(30,1.2,-175)];
+const curve=new THREE.CatmullRomCurve3(pts);const roadGeo=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-5,0),new THREE.Vector2(5,0),new THREE.Vector2(5,.12),new THREE.Vector2(-5,.12)]),{steps:180,bevelEnabled:false,extrudePath:curve});
+const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;scene.add(road);
+// Road shoulder markers
+for(let i=0;i<=180;i+=5){const p=curve.getPoint(i/180);const t=curve.getTangent(i/180);const n=new THREE.Vector3(-t.z,0,t.x).normalize();for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),mat(0xd4c49a));post.position.copy(p).addScaledVector(n,side*5.5);post.position.y+=.25;scene.add(post)}}
+// Terraced contours and small agricultural patches
+for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-95+row*28;const terrace=new THREE.Mesh(new THREE.BoxGeometry(27,.35,12),mat((row+j)%2?0x71835a:0x819064));terrace.position.set(x,.45,z);terrace.rotation.y=(j%2-.5)*.08;terrace.receiveShadow=true;scene.add(terrace)}
+// Stone village houses: layered stone walls, flat roofs, arched-looking dark window recesses.
+function house(x,z,w=12,h=12,d=10){const group=new THREE.Group();const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);wall.position.y=h/2;wall.castShadow=true;wall.receiveShadow=true;group.add(wall);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.65,d+1),mat(0x554e43));roof.position.y=h+.32;group.add(roof);
+for(let level=0;level<Math.max(1,Math.floor(h/4));level++)for(let col=0;col<2;col++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.1,.16),dark);win.position.set((col-.5)*w*.48,2.5+level*3.4,d/2+.09);group.add(win);const lintel=new THREE.Mesh(new THREE.TorusGeometry(.68,.12,6,12,Math.PI),stone);lintel.rotation.z=Math.PI;lintel.position.set(win.position.x,win.position.y+1.02,d/2+.1);group.add(lintel)}
+group.position.set(x,0,z);scene.add(group)}
+[[-55,-52,13,16,12],[-78,-35,11,13,10],[-48,-12,14,18,12],[-88,-5,12,14,11],[58,-78,14,17,12],[82,-55,12,14,10],[62,-25,11,12,10],[100,-8,14,16,12]].forEach(a=>house(...a));
+// Utility poles
+for(let i=0;i<8;i++){const p=curve.getPoint(.1+i*.1);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,9,7),mat(0x55483b));pole.position.set(p.x+9,4.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(3,.18,.2),mat(0x51483d));arm.position.set(p.x+9,8.4,p.z);scene.add(arm)}
+// Car model: custom multi-part 4x4 silhouette, detailed body, cabin, grille, bumpers, lights, wheels.
+const car=new THREE.Group();scene.add(car);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.35,.78,4.15),mat(0xc5a35e,.42,.2));body.position.y=1.02;body.castShadow=true;car.add(body);
+const hood=new THREE.Mesh(new THREE.BoxGeometry(2.22,.35,1.15),mat(0xc5a35e,.42,.2));hood.position.set(0,1.48,1.35);car.add(hood);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.08,1.05,2.0),mat(0xb99758,.42,.15));cabin.position.set(0,1.93,-.35);cabin.castShadow=true;car.add(cabin);
+const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.88,.78,.06),glass);windshield.position.set(0,1.98,.67);windshield.rotation.x=-.15;car.add(windshield);
+const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(1.85,.72,.06),glass);rearGlass.position.set(0,1.98,-1.38);car.add(rearGlass);
+for(const x of [-1.055,1.055]){const side=new THREE.Mesh(new THREE.BoxGeometry(.05,.72,1.55),glass);side.position.set(x,1.95,-.33);car.add(side)}
+const roof=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,1.95),mat(0x263d3d,.3,.2));roof.position.set(0,2.5,-.35);car.add(roof);
+const grille=new THREE.Mesh(new THREE.BoxGeometry(1.1,.38,.08),dark);grille.position.set(0,1.1,2.11);car.add(grille);
+for(const x of [-.78,.78]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.1,16),mat(0xf8e5b2,.25));lamp.rotation.x=Math.PI/2;lamp.position.set(x,1.23,2.12);car.add(lamp)}
+const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.55,.2,.22),dark);bumper.position.set(0,.63,2.2);car.add(bumper);
+const rearBumper=bumper.clone();rearBumper.position.z=-2.2;car.add(rearBumper);
+const wheels=[];
+for(const x of [-1.22,1.22])for(const z of [-1.35,1.35]){const wheel=new THREE.Group();wheel.position.set(x,.68,z);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.32,20),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.34,16),rim);hub.rotation.z=Math.PI/2;wheel.add(hub);car.add(wheel);wheels.push(wheel)}
+const spare=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,8,20),rubber);spare.position.set(0,1.2,-2.17);car.add(spare);
+car.position.copy(curve.getPoint(.04));car.position.y=.02;
+let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0;
+const speedEl=document.querySelector('#speed');
+const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
+document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
+document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
+const clock=new THREE.Clock();let yaw=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+if(gas)speed=Math.min(27,speed+10*dt);else speed=Math.max(0,speed-2.6*dt);if(brake)speed=Math.max(0,speed-19*dt);
+const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,.12);yaw-=steer*speed*.018*dt;
+car.rotation.y=yaw;car.position.x+=Math.sin(yaw)*speed*dt;car.position.z+=Math.cos(yaw)*speed*dt;
+wheels.forEach((w,i)=>{w.rotation.x-=speed*dt/0.57;if(i<2)w.rotation.y=steer*.35});
+speedEl.textContent=Math.round(speed*3.6);
+const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+let targetPos,targetLook;
+if(inside){targetPos=car.position.clone().add(new THREE.Vector3(0,2.15,0)).addScaledVector(forward,.45);targetLook=targetPos.clone().addScaledVector(forward,28).add(new THREE.Vector3(0,-.4,0))}
+else{targetPos=car.position.clone().add(new THREE.Vector3(0,5.5,0)).addScaledVector(forward,-10);targetLook=car.position.clone().add(new THREE.Vector3(0,1,0)).addScaledVector(forward,3)}
+targetPos.x+=lookX*9;targetPos.y+=lookY*9;camera.position.lerp(targetPos,1-Math.pow(.001,dt));camera.lookAt(targetLook);
+renderer.render(scene,camera)}
+animate();document.querySelector('#loading').style.display='none';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(err){document.querySelector('#loading').style.display='none';const e=document.querySelector('#error');e.style.display='grid';e.textContent='تعذر تحميل محرك العرض ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة. '+err.message}
+</script></body></html>
