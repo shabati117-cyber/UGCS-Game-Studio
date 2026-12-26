@@ -3,36 +3,33 @@
 A reusable, modular studio foundation for planning and building multiple games, starting with Android 3D driving games.
 
 ## Project status
-- Repository initialized through the connected GitHub account.
-- Foundation batch 1A: documentation and repository conventions.
-- No Unity project, compiled game, or APK is included yet.
-- Unity builds and device testing must be performed in a suitable Unity environment.
+- Repository foundation and runtime starter modules are committed.
+- Core identity, mobile driving input, save helper and vehicle catalogue contracts are present.
+- Unity import, compilation, device testing and APK creation have **not** yet been run.
+- A real Unity 6 editor environment is required for those checks.
 
 ## Principles
 1. Keep the studio reusable across separate game projects.
 2. Prefer free tools and assets with clearly documented licenses.
-3. Do not commit passwords, signing keys, API tokens, or private credentials.
-4. Keep each game in its own folder under `games/`.
+3. Never commit passwords, signing keys, API tokens or private credentials.
+4. Keep reusable framework code in `Assets/UGCS/` and game-specific content in `Assets/Game/`.
 5. Validate every stage before moving to the next one.
+6. Do not publish or use paid services without the project owner's explicit approval.
 
-## Planned structure
-```
-docs/             Architecture and workflow documentation
-templates/        Reusable game design templates
-schemas/          Data schemas (later batch)
-tools/            Project validation and generation tools (later batch)
-blender/          Optional Blender helpers (later batch)
-packages/         Reusable Unity packages (later batch)
-games/            Individual game projects
-assets-source/    Asset attribution and source records
-.github/workflows/Automation workflows (later batch)
-```
+## Repository structure
+- `Assets/UGCS/` — reusable Unity runtime modules.
+- `Assets/Game/` — individual game content.
+- `docs/` — architecture, setup, roadmap, quality and module contracts.
+- `templates/` — reusable game design templates.
+- `tools/` — project generation and validation tools (planned).
+- `.github/workflows/` — automated repository checks (planned).
 
-## Roadmap
-- 1A: Documentation and repository foundation.
-- 1B: Python project-generation and validation tools.
-- 1C: Unity Core and Build packages.
-- 1D: Minimal Android build proof before adding game content.
+## Development order
+1. Repository and runtime foundation.
+2. Project generator and static validation tools.
+3. Unity editor tooling and reusable runtime packages.
+4. Minimal Android build proof in a real Unity environment.
+5. First playable driving-game vertical slice.
 
-## Approval rule
-No publishing, paid services, external account changes, or irreversible actions without the project owner's explicit approval.
+## Important limitation
+Source files in GitHub are not a compiled game. No APK will be claimed until Unity has imported, compiled, built and device-tested the project.
