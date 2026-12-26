@@ -178,7 +178,7 @@ car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPoint(.04));ca
 let fj40Loaded=false;
 function loadFJ40Model(){
  const loader=new GLTFLoader();
- loader.load('../assets/1976-toyota-land-cruiser-fj40.glb',gltf=>{
+ loader.load('./assets/1976-toyota-land-cruiser-fj40.glb',gltf=>{
   const model=gltf.scene;
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
