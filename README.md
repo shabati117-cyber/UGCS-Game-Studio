@@ -38,3 +38,11 @@ A reusable, modular studio foundation for planning and building multiple games, 
 
 ## Important limitation
 Source files in GitHub are not a compiled game. No APK will be claimed until Unity has imported, compiled, built and device-tested the project.
+
+## Browser driving preview
+
+A separate interactive 3D browser preview is available in `web-game/index.html`. It includes touch/keyboard driving, steering, braking, a speed readout, and a camera toggle. It loads Three.js from jsDelivr, so the first launch requires an internet connection.
+
+The preview is an early gameplay/controls prototype, not the final village recreation or a substitute for the Unity Android project. Its terrain, buildings, and vehicle are temporary procedural preview geometry; the real village route, authored vehicle models, and final art assets still need to be integrated.
+
+GitHub Pages deployment is defined in `.github/workflows/deploy-browser-preview.yml`. The browser URL becomes available only after Pages is enabled for this repository and the deployment workflow completes successfully.
