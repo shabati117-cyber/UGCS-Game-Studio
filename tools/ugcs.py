@@ -68,7 +68,7 @@ def create_game(root: Path, game_id: str, title: str) -> list[Path]:
             "| Asset | Creator | Source URL | License | Commercial use | Attribution |\n"
             "|---|---|---|---|---|---|\n"
         ),
-    }
+\n        "manifest.json": json.dumps({\n            "schemaVersion": 1,\n            "projectId": game_id,\n            "displayName": title,\n            "genre": "driving",\n            "targetPlatforms": ["android"],\n            "createdUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),\n        }, ensure_ascii=False, indent=2) + "\\n",    }
 
     if target.exists():
         raise FileExistsError(f"Target already exists; nothing was changed: {target}")
