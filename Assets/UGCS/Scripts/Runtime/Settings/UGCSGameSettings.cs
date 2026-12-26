@@ -3,13 +3,10 @@ using UnityEngine;
 
 namespace UGCS.Settings
 {
-    public enum UGCSSteeringMode { Wheel, Buttons, Tilt }
-    public enum UGCSCameraMode { ThirdPerson, Cockpit, Hood }
-
     [Serializable]
     public sealed class UGCSControlSettings
     {
-        public UGCSSteeringMode steeringMode = UGCSSteeringMode.Wheel;
+        public string steeringMode = "wheel";
         [Range(0.1f, 3f)] public float sensitivity = 1f;
         public bool invertLook;
         public bool vibration = true;
@@ -30,6 +27,6 @@ namespace UGCS.Settings
         public string qualityPreset = "auto";
         public UGCSAudioSettings audio = new UGCSAudioSettings();
         public UGCSControlSettings controls = new UGCSControlSettings();
-        public UGCSCameraMode cameraMode = UGCSCameraMode.ThirdPerson;
+        public string cameraMode = "third_person";
     }
 }
