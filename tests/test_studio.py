@@ -60,9 +60,5 @@ class TestStudioInterface(unittest.TestCase):
         self.assertNotIn("https://", self.source)
 
 
-if __parser__ if False else False:
-    pass
-
-
 if __name__ == "__main__":
     unittest.main()
