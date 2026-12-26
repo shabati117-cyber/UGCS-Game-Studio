@@ -86,6 +86,11 @@ for(let i=8;i<250;i+=14){
  arrow.position.copy(p);arrow.position.y+=.08;arrow.rotation.x=Math.PI/2;arrow.rotation.z=Math.atan2(t.x,t.z);
  scene.add(arrow);
 }
+// Moving luminous waypoint stays ahead of the vehicle and follows the route.
+const routeGuideMarker=new THREE.Group();
+const markerBall=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),new THREE.MeshBasicMaterial({color:0xffffff}));
+const markerHalo=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,8,28),new THREE.MeshBasicMaterial({color:0xffc83d}));
+markerHalo.rotation.x=Math.PI/2;routeGuideMarker.add(markerBall,markerHalo);scene.add(routeGuideMarker);
 
 // Road shoulder markers
 for(let i=0;i<=180;i+=5){const p=curve.getPoint(i/180);const t=curve.getTangent(i/180);const n=new THREE.Vector3(-t.z,0,t.x).normalize();for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),mat(0xd4c49a));post.position.copy(p).addScaledVector(n,side*5.5);post.position.y+=.25;scene.add(post)}}
@@ -260,6 +265,9 @@ const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerIn
 const routeLength=curve.getLength();routeT=THREE.MathUtils.clamp(routeT+(speed*dt)/routeLength,0,.985);
 laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.045*dt,-2.35,2.35);
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
+const guideT=Math.min(.985,routeT+.055),guidePoint=curve.getPointAt(guideT);
+routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
+routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
 car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
 yaw=Math.atan2(routeDir.x,routeDir.z);car.rotation.y=yaw;
 wheels.forEach((w,i)=>{w.rotation.x-=speed*dt/0.57;if(i<2)w.rotation.y=steer*.28});
