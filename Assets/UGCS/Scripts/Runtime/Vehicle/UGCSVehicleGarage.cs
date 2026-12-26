@@ -52,10 +52,27 @@ namespace UGCS.Vehicle
 
             previewInstance = Instantiate(definition.VehiclePrefab, position, rotation, parent);
             previewInstance.name = "GaragePreview_" + definition.VehicleId;
+            PreparePreviewPhysics(previewInstance);
             previewAppearance = previewInstance.GetComponentInChildren<UGCSVehicleAppearance>(true);
             selectedVehicleId = definition.VehicleId;
             pendingRotation = 0f;
             onVehiclePreviewChanged.Invoke(definition.VehicleId);
+        }
+
+        private static void PreparePreviewPhysics(GameObject instance)
+        {
+            foreach (UGCSArcadeVehicleController controller in instance.GetComponentsInChildren<UGCSArcadeVehicleController>(true))
+                controller.enabled = false;
+
+            foreach (Rigidbody body in instance.GetComponentsInChildren<Rigidbody>(true))
+            {
+                body.velocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+            }
+
+            foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
         }
 
         /// <summary>Call from a drag handler with the horizontal pointer delta.</summary>
