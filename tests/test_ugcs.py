@@ -21,8 +21,12 @@ class UgcsToolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             created = ugcs.create_game(root, "demo-game", "Demo Game")
-            self.assertEqual(len(created), 3)
+            self.assertEqual(len(created), 4)
             self.assertTrue((root / "Games/demo-game/GAME_DESIGN.md").is_file())
+            manifest = json.loads((root / "Games/demo-game/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["projectId"], "demo-game")
+            self.assertEqual(manifest["targetPlatforms"], ["android"])
+            self.assertEqual(manifest["schemaVersion"], 1)
 
     def test_does_not_overwrite_existing_game(self):
         with tempfile.TemporaryDirectory() as directory:
