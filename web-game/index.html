@@ -47,6 +47,7 @@
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 try{
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9dc2c5);scene.fog=new THREE.Fog(0x9dc2c5,100,520);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
@@ -173,10 +174,46 @@ function makeVehicle(type){
  return g;
 }
 car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPoint(.04));car.position.y=.02;
+// Load the licensed, detailed FJ40 model when its GLB asset is present in /assets.
+let fj40Loaded=false;
+function loadFJ40Model(){
+ const loader=new GLTFLoader();
+ loader.load('../assets/1976-toyota-land-cruiser-fj40.glb',gltf=>{
+  const model=gltf.scene;
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=4.05/size.z;
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const root=new THREE.Group();root.add(model);
+  const bodyFallback=mat(0xc39b51,.38,.18),roofFallback=mat(0x172321,.32,.2);
+  root.userData.bodyMat=bodyFallback;root.userData.roofMat=roofFallback;root.userData.stripes=[];
+  model.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=true;
+   const nm=(o.name||'').toUpperCase();
+   if(nm.includes('BODYPAINT')){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.color)m.color.set(bodyPicker.value)});root.userData.bodyMaterials=ms}
+   if(nm.includes('ROOFPAINT')){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.color)m.color.set(roofPicker.value)});root.userData.roofMaterials=ms}
+  });
+  const headlamps=[];
+  root.userData.beams=[];
+  for(const x of [-.72,.72]){
+   const lamp=new THREE.SpotLight(0xffedc2,lightsOn?75:0,48,Math.PI/7,.4,1.3);
+   lamp.position.set(x,.95,2.0);lamp.target.position.set(x,.45,23);root.add(lamp,lamp.target);root.userData.beams.push(lamp);
+  }
+  root.userData.headlights=headlamps;
+  const old=car,pos=old.position.clone(),rot=old.rotation.clone();
+  scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);wheels=[];
+  const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
+  const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
+  syncCustomizer();fj40Loaded=true;
+ },undefined,err=>console.warn('FJ40 GLB not available yet; keeping fallback vehicle.',err));
+}
+loadFJ40Model();
 const bodyPicker=document.querySelector('#bodyColor'),roofPicker=document.querySelector('#roofColor'),stripeToggle=document.querySelector('#stripeToggle');
 function syncCustomizer(){bodyPicker.value='#'+car.userData.bodyMat.color.getHexString();roofPicker.value='#'+car.userData.roofMat.color.getHexString();document.querySelector('#roofChoice').style.display=car.userData.roof?'flex':'none';document.querySelector('#stripeChoice').style.display=car.userData.stripes.length?'flex':'none';stripeToggle.checked=car.userData.stripes.length?car.userData.stripes[0].visible:true}
-bodyPicker.addEventListener('input',()=>car.userData.bodyMat.color.set(bodyPicker.value));
-roofPicker.addEventListener('input',()=>car.userData.roofMat.color.set(roofPicker.value));
+bodyPicker.addEventListener('input',()=>{if(car.userData.bodyMat.setColor)car.userData.bodyMat.setColor(bodyPicker.value);else car.userData.bodyMat.color.set(bodyPicker.value)});
+roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.userData.roofMat.setColor(roofPicker.value);else car.userData.roofMat.color.set(roofPicker.value)});
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
 let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.04,laneOffset=0;
