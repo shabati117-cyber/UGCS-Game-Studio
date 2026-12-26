@@ -49,6 +49,14 @@ def create_game(root: Path, game_id: str, title: str) -> list[Path]:
         raise ValueError("Game ID must be 2-32 chars: lowercase letters, digits, _ or -; start with a letter.")
 
     target = root / "Games" / game_id
+    manifest = {
+        "schemaVersion": 1,
+        "projectId": game_id,
+        "displayName": title,
+        "genre": "driving",
+        "targetPlatforms": ["android"],
+        "createdUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
     files = {
         "README.md": (
             f"# {title}\n\n"
@@ -68,7 +76,8 @@ def create_game(root: Path, game_id: str, title: str) -> list[Path]:
             "| Asset | Creator | Source URL | License | Commercial use | Attribution |\n"
             "|---|---|---|---|---|---|\n"
         ),
-\n        "manifest.json": json.dumps({\n            "schemaVersion": 1,\n            "projectId": game_id,\n            "displayName": title,\n            "genre": "driving",\n            "targetPlatforms": ["android"],\n            "createdUtc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),\n        }, ensure_ascii=False, indent=2) + "\\n",    }
+        "manifest.json": json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+    }
 
     if target.exists():
         raise FileExistsError(f"Target already exists; nothing was changed: {target}")
@@ -86,8 +95,6 @@ def create_game(root: Path, game_id: str, title: str) -> list[Path]:
         target.rmdir()
         raise
     return created
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(prog="ugcs", description="UGCS project tools")
     sub = parser.add_subparsers(dest="command", required=True)
