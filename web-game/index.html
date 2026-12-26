@@ -376,7 +376,7 @@ routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTan
 car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
 yaw=Math.atan2(routeDir.x,routeDir.z)+steer*.30;car.rotation.y=yaw;
 if(!onFoot){const personSide=sideVec.clone().multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;}
-else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running?.72:.42):0)});}
+else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running ? 0.72 : 0.42):0)});}
 wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
