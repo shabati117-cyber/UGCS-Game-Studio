@@ -97,6 +97,11 @@ namespace UGCS.World
                 centers.Add(definition.points[count - 1].localPosition);
                 widths.Add(Mathf.Max(0.1f, definition.points[count - 1].roadWidth));
             }
+            else if (centers.Count > 1)
+            {
+                centers.Add(centers[0]);
+                widths.Add(widths[0]);
+            }
 
             if (centers.Count < 2) return null;
 
