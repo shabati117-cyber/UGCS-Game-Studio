@@ -29,3 +29,17 @@ The component uses pointer down to hold a control and pointer up/exit to release
 - The speedometer displays Rigidbody speed in km/h. It is a live speed readout, not a gear/transmission simulation.
 - Add `UGCSVehicleCameraRig` to the camera and assign the vehicle's authored `exteriorAnchor` and `interiorAnchor`. Connect a camera UI Button OnClick to `ToggleCameraMode`.
 - Interior view only works when the selected vehicle prefab contains a correctly positioned interior camera anchor. The script cannot create a detailed cabin or camera anchor automatically.
+
+## Automatic binding after vehicle selection
+
+For scenes where vehicles are spawned/replaced at runtime, add `UGCSMobileDriveHudBinder` to the persistent HUD root.
+
+Assign:
+- The scene's `UGCSVehiclesSelection` component.
+- All five `UGCSMobileDriveButton` components in the `driveButtons` array.
+- The scene camera's `UGCSVehicleCameraRig`.
+- The HUD speed `Text` label.
+
+When the active vehicle changes, the binder finds its `UGCSMobileDriveInput` and Rigidbody, connects the touch buttons, updates the speed readout, and searches recursively for child anchors named exactly `Camera_Exterior` and `Camera_Interior`.
+
+The actual vehicle prefab must contain those two authored anchor transforms in suitable positions. If they are absent, camera switching cannot provide the intended views. This binder does not generate vehicle models, cabin geometry, camera anchors, or the visual HUD itself.
