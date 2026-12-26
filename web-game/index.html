@@ -42,7 +42,7 @@
 <div id="customizer"><label>الهيكل <input id="bodyColor" type="color" value="#c39b51"></label><label id="roofChoice">السقف <input id="roofColor" type="color" value="#172321"></label><label id="stripeChoice"><input id="stripeToggle" type="checkbox" checked> الخط الجانبي</label></div>
 <div id="radio"><div style="font-weight:800;margin-bottom:5px">📻 إذاعة السيارة</div><button id="play">▶ تشغيل</button> <button id="next">التالي</button> <label for="musicFiles">إضافة ملفات</label><input id="musicFiles" type="file" accept="audio/*" multiple><span id="track">إذاعة خاصة — أضف ملفاتك الصوتية من جهازك</span><audio id="audio"></audio></div>
 <div id="controls">
- <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button></div>
+ <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button></div>
  <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
 </div>
 <script type="module">
@@ -141,12 +141,16 @@ function makeVehicle(type){
    const roof=box(g,2.12,.16,cabLen+.12,0,2.49,cabinZ,roofMat);g.userData.roof=roof;
    if(type==='lc60'){for(const side of [-1,1]){const stripe=box(g,.035,.16,cabLen*.72,side*1.04,1.48,cabinZ,mat(0xe4c36e,.45,.2));g.userData.stripes.push(stripe)}}
  }
- // Front fascia, vertical grille bars, round headlights and robust bumpers.
- box(g,1.05,.38,.09,0,1.12,long/2+.035,black);
- for(let i=-3;i<=3;i++)box(g,.035,.28,.10,i*.13,1.12,long/2+.09,chrome);
+ // Front fascia, chrome grille, glass headlamps, rear lamps and real beam projectors.
+ box(g,1.12,.42,.12,0,1.12,long/2+.055,black);
+ for(let i=-4;i<=4;i++)box(g,.035,.31,.14,i*.12,1.12,long/2+.13,chrome);
+ g.userData.headlights=[];g.userData.beams=[];
  for(const x of [-.78,.78]){
-   const head=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.11,20),lampMat);head.rotation.x=Math.PI/2;head.position.set(x,1.22,long/2+.08);g.add(head);
-   box(g,.32,.12,.14,x,.82,long/2+.1,chrome);
+   const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.13,32),chrome);bezel.rotation.x=Math.PI/2;bezel.position.set(x,1.25,long/2+.12);g.add(bezel);
+   const lens=new THREE.Mesh(new THREE.CircleGeometry(.205,32),new THREE.MeshStandardMaterial({color:0xfff4cf,emissive:0xffe6a3,emissiveIntensity:1.6,roughness:.18}));lens.position.set(x,1.25,long/2+.193);g.add(lens);g.userData.headlights.push(lens);
+   const lamp=new THREE.SpotLight(0xffedc2,0,52,Math.PI/7,.38,1.35);lamp.position.set(x,1.28,long/2+.2);lamp.target.position.set(x*.9,.4,long/2+24);g.add(lamp);g.add(lamp.target);g.userData.beams.push(lamp);
+   box(g,.34,.12,.16,x,.82,long/2+.12,chrome);
+   const tail=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,.12),new THREE.MeshStandardMaterial({color:0x9f1712,emissive:0x9f1008,emissiveIntensity:.75}));tail.position.set(x*.95,1.18,-long/2-.08);g.add(tail);
  }
  box(g,2.42,.19,.24,0,.62,long/2+.16,black);
  box(g,2.42,.19,.24,0,.62,-long/2-.14,black);
@@ -175,11 +179,12 @@ bodyPicker.addEventListener('input',()=>car.userData.bodyMat.color.set(bodyPicke
 roofPicker.addEventListener('input',()=>car.userData.roofMat.color.set(roofPicker.value));
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
-let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0;
+let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.04,laneOffset=0;
 const speedEl=document.querySelector('#speed');
 const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
 document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
 document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
+document.querySelector('#lights').onclick=()=>{lightsOn=!lightsOn;document.querySelector('#lights').textContent=lightsOn?'الأنوار: ON':'الأنوار: OFF';car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);car.userData.headlights?.forEach(l=>l.material.emissiveIntensity=lightsOn?1.6:.12)};
 document.querySelector('#garage').addEventListener('change',e=>{const old=car;const pos=old.position.clone();const rot=old.rotation.clone();scene.remove(old);car=makeVehicle(e.target.value);car.position.copy(pos);car.rotation.copy(rot);scene.add(car);syncCustomizer()});
 const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');let playlist=[],trackIndex=0;
 filesInput.addEventListener('change',()=>{playlist=Array.from(filesInput.files||[]);trackIndex=0;loadTrack()});
@@ -193,9 +198,14 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e
 const clock=new THREE.Clock();let yaw=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 if(gas)speed=Math.min(27,speed+10*dt);else speed=Math.max(0,speed-2.6*dt);if(brake)speed=Math.max(0,speed-19*dt);
-const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,.12);yaw-=steer*speed*.018*dt;
-car.rotation.y=yaw;car.position.x+=Math.sin(yaw)*speed*dt;car.position.z+=Math.cos(yaw)*speed*dt;
-wheels.forEach((w,i)=>{w.rotation.x-=speed*dt/0.57;if(i<2)w.rotation.y=steer*.35});
+const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,5*dt));
+const routeLength=curve.getLength();routeT=THREE.MathUtils.clamp(routeT+(speed*dt)/routeLength,0,.985);
+laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.11*dt,-2.35,2.35);
+const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
+car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
+yaw=Math.atan2(routeDir.x,routeDir.z);car.rotation.y=yaw;
+wheels.forEach((w,i)=>{w.rotation.x-=speed*dt/0.57;if(i<2)w.rotation.y=steer*.28});
+car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
 const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
 let targetPos,targetLook;
