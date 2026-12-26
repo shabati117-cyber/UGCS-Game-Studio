@@ -10,7 +10,7 @@ namespace UGCS.Save
         private const int CurrentFormatVersion = 1;
 
         [Serializable]
-        private sealed class SaveEnvelope<T>
+        private sealed class SaveEnvelope
         {
             public int formatVersion = CurrentFormatVersion;
             public string payload;
@@ -21,26 +21,28 @@ namespace UGCS.Save
             if (!IsValidSlot(slot))
                 return new UGCSSaveResult(false, "Save slot name is invalid.");
 
+            string path = GetPath(slot);
+            string temporaryPath = path + ".tmp";
+
             try
             {
-                string path = GetPath(slot);
-                string temporaryPath = path + ".tmp";
-                string payload = JsonUtility.ToJson(data);
-                var envelope = new SaveEnvelope<T> { payload = payload };
+                var envelope = new SaveEnvelope { payload = JsonUtility.ToJson(data) };
                 File.WriteAllText(temporaryPath, JsonUtility.ToJson(envelope, true));
 
                 if (File.Exists(path))
-                {
-                    string backupPath = path + ".bak";
-                    File.Copy(path, backupPath, true);
+                    File.Copy(path, path + ".bak", true);
+
+                if (File.Exists(path))
                     File.Delete(path);
-                }
 
                 File.Move(temporaryPath, path);
                 return new UGCSSaveResult(true, "Save completed.");
             }
             catch (Exception exception)
             {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+
                 Debug.LogError("[UGCS] Save failed: " + exception.Message);
                 return new UGCSSaveResult(false, "Save failed: " + exception.Message);
             }
@@ -66,10 +68,11 @@ namespace UGCS.Save
                     return false;
                 }
 
-                var envelope = JsonUtility.FromJson<SaveEnvelope<T>>(File.ReadAllText(path));
-                if (envelope == null || envelope.formatVersion != CurrentFormatVersion)
+                var envelope = JsonUtility.FromJson<SaveEnvelope>(File.ReadAllText(path));
+                if (envelope == null || envelope.formatVersion != CurrentFormatVersion ||
+                    string.IsNullOrEmpty(envelope.payload))
                 {
-                    message = "Save format is unsupported.";
+                    message = "Save format is unsupported or damaged.";
                     return false;
                 }
 
