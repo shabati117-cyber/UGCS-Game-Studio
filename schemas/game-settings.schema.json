@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ugcs.local/schemas/game-settings.schema.json",
+  "title": "UGCS Game Settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "qualityPreset",
+    "audio",
+    "controls"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "qualityPreset": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "ultra",
+        "auto"
+      ]
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "master",
+        "music",
+        "effects"
+      ],
+      "properties": {
+        "master": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "music": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "effects": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steeringMode",
+        "invertLook"
+      ],
+      "properties": {
+        "steeringMode": {
+          "type": "string",
+          "enum": [
+            "wheel",
+            "buttons",
+            "tilt"
+          ]
+        },
+        "invertLook": {
+          "type": "boolean"
+        },
+        "sensitivity": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3
+        }
+      }
+    },
+    "cameraMode": {
+      "type": "string",
+      "enum": [
+        "third_person",
+        "cockpit",
+        "hood"
+      ]
+    }
+  }
+}
