@@ -1,9 +1,11 @@
 # UGCS browser assets
 
-Place the licensed vehicle model here using this exact filename:
+The browser game loads the FJ40 model from:
 
-`1976-toyota-land-cruiser-fj40.glb`
+`./assets/1976-toyota-land-cruiser-fj40.glb`
 
-The browser game loads it from `./assets/1976-toyota-land-cruiser-fj40.glb`.
+The converted 1976 Toyota Land Cruiser FJ40 GLB is now included in this folder. Original source archive is retained for provenance.
 
-This folder currently contains only this note; the GLB model has not yet been uploaded.
+Source model: https://sketchfab.com/3d-models/1976-toyota-land-cruiser-fj40-a4e58b09ce48444ca6164834c310880d
+Creator: tonielpro520
+License: CC BY (attribution required). See the repository asset credits and license notes.
