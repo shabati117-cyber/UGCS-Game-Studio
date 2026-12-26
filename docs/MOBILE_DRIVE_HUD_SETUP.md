@@ -43,3 +43,19 @@ Assign:
 When the active vehicle changes, the binder finds its `UGCSMobileDriveInput` and Rigidbody, connects the touch buttons, updates the speed readout, and searches recursively for child anchors named exactly `Camera_Exterior` and `Camera_Interior`.
 
 The actual vehicle prefab must contain those two authored anchor transforms in suitable positions. If they are absent, camera switching cannot provide the intended views. This binder does not generate vehicle models, cabin geometry, camera anchors, or the visual HUD itself.
+
+## Generate the starter HUD from Unity Editor
+
+After opening the project in Unity 6, use the top menu:
+
+`UGCS > Scene > Create Mobile Driving HUD`
+
+The editor tool creates a Screen Space Overlay Canvas, Canvas Scaler, Graphic Raycaster, EventSystem if missing, five touch controls (left/right steering, throttle, brake, handbrake), a speed label, a HUD binder, and a camera rig on the Main Camera.
+
+Then:
+1. Assign the scene's `UGCSVehiclesSelection` component to the binder's Vehicle Selection field if one was not found automatically.
+2. Ensure every vehicle prefab contains `UGCSMobileDriveInput` and a Rigidbody.
+3. Add correctly placed child transforms named exactly `Camera_Exterior` and `Camera_Interior` to each vehicle prefab.
+4. Save the scene and test pointer controls in Play Mode before building for Android.
+
+This tool creates UI controls only. It does not create a playable scene, vehicle models, road, terrain, village assets, or Android build.
