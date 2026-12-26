@@ -64,7 +64,7 @@ class TestStudioInterface(unittest.TestCase):
         self.assertIn("projectId,displayName:title", self.source)
         self.assertIn("targetPlatforms:platformMap[platform]", self.source)
         self.assertIn("createdUtc:new Date().toISOString()", self.source)
-        self.assertIn("projects:read().map(p=>p.manifest", self.source)
+        self.assertIn("projects:read().map(manifestOf)", self.source)
         self.assertNotIn("projects:read()});", self.source)
 
     def test_unity_project_bootstrap_files_are_valid(self):
