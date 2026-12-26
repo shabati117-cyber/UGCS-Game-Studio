@@ -31,7 +31,13 @@ namespace UGCS.Vehicle
 
         public void BindVehicleAnchors(Transform vehicleRoot)
         {
-            if (vehicleRoot == null) return;
+            if (vehicleRoot == null)
+            {
+                exteriorAnchor = null;
+                interiorAnchor = null;
+                initialized = false;
+                return;
+            }
             exteriorAnchor = FindChildRecursive(vehicleRoot, "Camera_Exterior");
             interiorAnchor = FindChildRecursive(vehicleRoot, "Camera_Interior");
             initialized = false;
