@@ -247,10 +247,18 @@ function loadFJ40Model(){
   model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   const root=new THREE.Group();root.add(model);
-  const cockpit=makeVehicle('lc40');
-  const cockpitParts=cockpit.children.filter(o=>o===cockpit.userData.steeringWheel||(o.position.y>1.25&&o.position.z>.1));
-  cockpitParts.forEach(o=>{cockpit.remove(o);root.add(o)});
-  root.userData.steeringWheel=cockpit.userData.steeringWheel;
+  const cockpit=new THREE.Group();
+  box(cockpit,2.0,.30,.48,0,1.30,.62,mat(0x202725,.72,.18));
+  box(cockpit,1.92,.08,.12,0,1.49,.62,mat(0x5c625b,.5,.25));
+  box(cockpit,.62,.22,.07,-.52,1.53,.39,mat(0x101817,.35,.15));
+  for(let k=0;k<3;k++){const dial=new THREE.Mesh(new THREE.CircleGeometry(.075,20),new THREE.MeshBasicMaterial({color:k===1?0x9fbd9a:0xd9d3b9}));dial.position.set(-.70+k*.18,1.54,.345);cockpit.add(dial)}
+  const sw=new THREE.Group();sw.position.set(-.60,1.53,.20);cockpit.add(sw);
+  sw.add(new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),black));
+  sw.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),chrome));
+  sw.add(new THREE.Mesh(new THREE.BoxGeometry(.38,.045,.045),chrome));
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),gold);hub.rotation.x=Math.PI/2;sw.add(hub);
+  box(cockpit,.18,.18,.24,-.60,1.28,.34,black);box(cockpit,.28,.10,.20,.48,1.42,.34,black);
+  root.add(cockpit);root.userData.steeringWheel=sw;
   const bodyFallback=mat(0xc39b51,.38,.18),roofFallback=mat(0x172321,.32,.2);
   root.userData.bodyMat=bodyFallback;root.userData.roofMat=roofFallback;root.userData.stripes=[];
   model.traverse(o=>{
@@ -270,7 +278,9 @@ function loadFJ40Model(){
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
-  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheels.push(o.parent)});
+  const wheelPivots=new Set();
+  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent)});
+  wheels.push(...wheelPivots);
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
