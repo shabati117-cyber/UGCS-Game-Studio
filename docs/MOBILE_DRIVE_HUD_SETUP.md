@@ -1,0 +1,24 @@
+# Mobile driving HUD button setup
+
+This module connects Unity UI pointer events to the existing normalized vehicle input adapter.
+
+## Scene wiring
+
+1. Add `UGCSMobileDriveInput` to the active vehicle root (the same object as, or a child of, the Rigidbody vehicle controller).
+2. Assign that input component to the `driveInput` field on each HUD button.
+3. Add a Unity UI `Button` or `Image` object for each control and ensure the scene has an `EventSystem`.
+4. Add `UGCSMobileDriveButton` to each control and choose its action:
+   - `SteerLeft` and `SteerRight`
+   - `Throttle`
+   - `Brake`
+   - `Handbrake`
+5. Keep the HUD controls large enough for touch and place them inside the safe area on portrait/landscape layouts as appropriate.
+
+The component uses pointer down to hold a control and pointer up/exit to release it. It does not require wiring Button OnClick events. The controller reads the input adapter each physics step.
+
+## Important integration notes
+
+- Assign the active vehicle's input adapter after a vehicle is spawned; do not keep a reference to a destroyed vehicle.
+- Steering is digital left/right in this adapter. A steering wheel or joystick can instead call `SetSteering(-1..1)` continuously.
+- This is an input bridge, not a finished visual HUD. It does not create buttons, speedometer graphics, camera icons, or a complete scene automatically.
+- Unity import, C# compilation, touch-device testing, and APK build have not been performed in this repository environment.
