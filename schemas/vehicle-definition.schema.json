@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ugcs.local/schemas/vehicle-definition.schema.json",
+  "title": "UGCS Vehicle Definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "vehicleId",
+    "displayName",
+    "vehicleClass",
+    "customization"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "vehicleId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{1,47}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "vehicleClass": {
+      "type": "string",
+      "enum": [
+        "car",
+        "pickup",
+        "truck",
+        "bus",
+        "motorcycle",
+        "other"
+      ]
+    },
+    "prefabAddress": {
+      "type": "string"
+    },
+    "customization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bodyColor"
+      ],
+      "properties": {
+        "bodyColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "separateRoofColor": {
+          "type": "boolean"
+        },
+        "roofColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "sideStripe": {
+          "type": "boolean"
+        },
+        "sideStripeColor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        }
+      }
+    },
+    "handlingProfileId": {
+      "type": "string"
+    }
+  }
+}
