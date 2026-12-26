@@ -29,6 +29,19 @@ jobs:
               bad=z.testzip()
               if bad: raise SystemExit("Corrupt ZIP member: "+bad)
               z.extractall(out)
+          # Sketchfab downloads can wrap the actual model in a second ZIP.
+          seen=set()
+          while True:
+              nested=[p for p in out.rglob("*.zip") if p not in seen]
+              if not nested: break
+              for nested_zip in nested:
+                  seen.add(nested_zip)
+                  target=nested_zip.parent/(nested_zip.stem+"_extracted")
+                  target.mkdir(parents=True,exist_ok=True)
+                  with zipfile.ZipFile(nested_zip) as z:
+                      bad=z.testzip()
+                      if bad: raise SystemExit("Corrupt nested ZIP member: "+bad)
+                      z.extractall(target)
           files=[str(p) for p in out.rglob("*") if p.is_file()]
           print("Archive:",archive,"Files:",len(files))
           for p in files: print(p)
