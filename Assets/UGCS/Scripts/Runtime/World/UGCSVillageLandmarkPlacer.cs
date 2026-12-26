@@ -40,6 +40,23 @@ namespace UGCS.World
             }
 
             Transform root = placementRoot != null ? placementRoot : transform;
+            Transform generated = root.Find("UGCS_Generated_Landmarks");
+            if (generated == null)
+            {
+                var generatedObject = new GameObject("UGCS_Generated_Landmarks");
+                generated = generatedObject.transform;
+                generated.SetParent(root, false);
+            }
+            else
+            {
+                for (int i = generated.childCount - 1; i >= 0; i--)
+                {
+                    GameObject oldChild = generated.GetChild(i).gameObject;
+                    if (Application.isPlaying) Destroy(oldChild);
+                    else DestroyImmediate(oldChild);
+                }
+            }
+
             int placed = 0;
             int missing = 0;
 
@@ -62,7 +79,7 @@ namespace UGCS.World
                 }
 
                 GameObject instance = Instantiate(asset.prefab, worldPosition,
-                    root.rotation * Quaternion.Euler(asset.defaultLocalEulerAngles), root);
+                    root.rotation * Quaternion.Euler(asset.defaultLocalEulerAngles), generated);
                 instance.name = string.IsNullOrWhiteSpace(landmark.landmarkName)
                     ? asset.displayName : landmark.landmarkName;
                 instance.transform.localScale = Vector3.Scale(instance.transform.localScale, asset.defaultLocalScale);
