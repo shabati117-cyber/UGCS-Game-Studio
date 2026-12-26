@@ -10,11 +10,23 @@
 .pill{background:#092326d9;border:1px solid #d6b66b88;border-radius:14px;padding:9px 13px;font-size:13px;backdrop-filter:blur(8px)}
 #speed{font-size:20px;font-weight:800;color:#f1cf7a}
 #hint{position:fixed;top:65px;left:12px;background:#092326b8;border-radius:12px;padding:8px 11px;font-size:12px;max-width:210px}
-#controls{position:fixed;bottom:18px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-.group{display:flex;gap:10px;align-items:end;pointer-events:auto}
-.ctrl{width:66px;height:66px;border-radius:20px;border:1px solid #e3c47799;background:#092326d9;color:white;font-size:24px;font-weight:700;box-shadow:0 5px 18px #0005;touch-action:none}
-.ctrl.wide{width:76px;height:76px;background:#17494bdf}.ctrl.small{width:58px;height:48px;font-size:13px;border-radius:14px}
+#controls{position:fixed;bottom:14px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;gap:8px}
+.group{display:flex;gap:8px;align-items:end;pointer-events:auto}
+.ctrl{min-width:58px;height:58px;border-radius:17px;border:1px solid #e3c47799;background:#092326e8;color:white;font-size:20px;font-weight:700;box-shadow:0 5px 18px #0005;touch-action:none}
+.ctrl.small{width:58px;height:46px;font-size:12px;border-radius:13px}
 .ctrl:active,.ctrl.down{background:#a47c35}
+.pedals{display:flex;gap:9px;align-items:end;pointer-events:auto}
+.pedal{width:68px;height:112px;border-radius:16px 16px 22px 22px;border:2px solid #c9b276;background:linear-gradient(145deg,#34484a,#101c1d);color:#fff;font-weight:800;font-size:15px;box-shadow:inset 0 0 0 5px #ffffff12,0 6px 16px #0007;touch-action:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.pedal:before{content:"";width:34px;height:48px;border-radius:8px;background:repeating-linear-gradient(0deg,#89908b 0 4px,#303b3b 4px 8px);transform:skew(-7deg);border:1px solid #9a9a87}
+.pedal.gas{height:124px;background:linear-gradient(145deg,#28605c,#102b2c)}
+.pedal.down{filter:brightness(1.45);transform:translateY(3px)}
+#garage{position:fixed;top:66px;right:12px;z-index:3;background:#092326df;border:1px solid #d6b66b;border-radius:13px;color:white;padding:8px 12px;font-size:13px}
+#radio{position:fixed;top:66px;left:12px;z-index:3;background:#092326eF;border:1px solid #d6b66b;border-radius:13px;padding:8px;color:white;max-width:48vw}
+#radio button,#radio label{background:#245457;color:white;border:1px solid #c9b276;border-radius:8px;padding:6px;font-size:12px}
+#track{display:block;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:5px}
+#musicFiles{display:none}
+@media(max-width:390px){.pedal{width:58px;height:102px}.pedal.gas{height:114px}.ctrl{min-width:50px;width:50px;height:54px}.group{gap:5px}}
+@media(min-width:800px){.pedal{width:78px;height:128px}.pedal.gas{height:142px}#controls{left:5%;right:5%;bottom:22px}}
 #help{position:fixed;bottom:112px;right:16px;font-size:11px;color:#fff;background:#092326a8;border-radius:10px;padding:7px 10px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#102b2c;color:#f1cf7a;font-weight:700;z-index:5}
 #error{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;background:#102b2c;z-index:8}
@@ -26,9 +38,11 @@
 <div id="top"><div class="pill">UGCS · تجربة قيادة ثلاثية الأبعاد</div><div class="pill"><span id="speed">0</span> km/h</div></div>
 <div id="hint">نسخة متصفح تجريبية — ليست تصويرًا نهائيًا للقرية.</div>
 <div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
+<select id="garage" aria-label="اختيار السيارة"><option value="lc40">لاندكروزر 40</option><option value="lc60">لاندكروزر 60</option><option value="pickup">بيك أب 70</option></select>
+<div id="radio"><div style="font-weight:800;margin-bottom:5px">📻 إذاعة السيارة</div><button id="play">▶ تشغيل</button> <button id="next">التالي</button> <label for="musicFiles">إضافة ملفات</label><input id="musicFiles" type="file" accept="audio/*" multiple><span id="track">إذاعة خاصة — أضف ملفاتك الصوتية من جهازك</span><audio id="audio"></audio></div>
 <div id="controls">
- <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button></div>
- <div class="group"><button class="ctrl small" id="camera">الكاميرا</button><button class="ctrl" data-act="brake">فرامل</button><button class="ctrl wide" data-act="gas">تسارع</button></div>
+ <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button></div>
+ <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -63,28 +77,71 @@ group.position.set(x,0,z);scene.add(group)}
 [[-55,-52,13,16,12],[-78,-35,11,13,10],[-48,-12,14,18,12],[-88,-5,12,14,11],[58,-78,14,17,12],[82,-55,12,14,10],[62,-25,11,12,10],[100,-8,14,16,12]].forEach(a=>house(...a));
 // Utility poles
 for(let i=0;i<8;i++){const p=curve.getPoint(.1+i*.1);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,9,7),mat(0x55483b));pole.position.set(p.x+9,4.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(3,.18,.2),mat(0x51483d));arm.position.set(p.x+9,8.4,p.z);scene.add(arm)}
-// Car model: custom multi-part 4x4 silhouette, detailed body, cabin, grille, bumpers, lights, wheels.
-const car=new THREE.Group();scene.add(car);
-const body=new THREE.Mesh(new THREE.BoxGeometry(2.35,.78,4.15),mat(0xc5a35e,.42,.2));body.position.y=1.02;body.castShadow=true;car.add(body);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(2.22,.35,1.15),mat(0xc5a35e,.42,.2));hood.position.set(0,1.48,1.35);car.add(hood);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.08,1.05,2.0),mat(0xb99758,.42,.15));cabin.position.set(0,1.93,-.35);cabin.castShadow=true;car.add(cabin);
-const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.88,.78,.06),glass);windshield.position.set(0,1.98,.67);windshield.rotation.x=-.15;car.add(windshield);
-const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(1.85,.72,.06),glass);rearGlass.position.set(0,1.98,-1.38);car.add(rearGlass);
-for(const x of [-1.055,1.055]){const side=new THREE.Mesh(new THREE.BoxGeometry(.05,.72,1.55),glass);side.position.set(x,1.95,-.33);car.add(side)}
-const roof=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,1.95),mat(0x263d3d,.3,.2));roof.position.set(0,2.5,-.35);car.add(roof);
-const grille=new THREE.Mesh(new THREE.BoxGeometry(1.1,.38,.08),dark);grille.position.set(0,1.1,2.11);car.add(grille);
-for(const x of [-.78,.78]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.1,16),mat(0xf8e5b2,.25));lamp.rotation.x=Math.PI/2;lamp.position.set(x,1.23,2.12);car.add(lamp)}
-const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.55,.2,.22),dark);bumper.position.set(0,.63,2.2);car.add(bumper);
-const rearBumper=bumper.clone();rearBumper.position.z=-2.2;car.add(rearBumper);
-const wheels=[];
-for(const x of [-1.22,1.22])for(const z of [-1.35,1.35]){const wheel=new THREE.Group();wheel.position.set(x,.68,z);const tire=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.32,20),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.34,16),rim);hub.rotation.z=Math.PI/2;wheel.add(hub);car.add(wheel);wheels.push(wheel)}
-const spare=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,8,20),rubber);spare.position.set(0,1.2,-2.17);car.add(spare);
-car.position.copy(curve.getPoint(.04));car.position.y=.02;
+// Detailed modular 4x4 vehicle family: classic short-wheelbase, long-wheelbase and pickup.
+let car=new THREE.Group();scene.add(car);let wheels=[];
+const paint=mat(0xc5a35e,.34,.22),black=mat(0x171b1b,.8),chrome=mat(0xb9b8a9,.28,.75),lampMat=new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0x9b7d38,emissiveIntensity:.45});
+function box(parent,w,h,d,x,y,z,material,bevel=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+function makeVehicle(type){
+ const g=new THREE.Group(),bodyMat=mat(type==='lc60'?0x315e50:type==='pickup'?0x9a9b91:0xc39b51,.34,.22);
+ const long=type==='lc60'?4.65:4.05, cabinZ=type==='pickup'?-0.55:-.25;
+ box(g,2.18,.68,long,0,1.02,0,bodyMat);
+ box(g,2.14,.28,1.35,0,1.48,long*.32,bodyMat);
+ box(g,2.12,.24,.72,0,1.34,-long*.43,bodyMat);
+ if(type==='pickup'){
+   box(g,2.05,.18,1.55,0,1.35,-1.38,black);
+   for(const x of [-.98,.98])box(g,.12,.65,1.5,x,1.62,-1.38,bodyMat);
+   box(g,2.0,.13,1.5,0,1.96,-1.38,bodyMat);
+ } else {
+   const cabLen=type==='lc60'?2.35:1.95;
+   box(g,2.02,1.02,cabLen,0,1.91,cabinZ,bodyMat);
+   box(g,1.9,.78,.055,0,1.95,cabinZ+cabLen/2+.035,glass);
+   box(g,1.9,.76,.055,0,1.95,cabinZ-cabLen/2-.035,glass);
+   for(const x of [-1.025,1.025]){
+     box(g,.055,.73,cabLen*.72,x,1.93,cabinZ,glass);
+     box(g,.10,.10,cabLen*.78,x*1.01,2.48,cabinZ,black);
+   }
+   box(g,2.12,.16,cabLen+.12,0,2.49,cabinZ,black);
+ }
+ // Front fascia, vertical grille bars, round headlights and robust bumpers.
+ box(g,1.05,.38,.09,0,1.12,long/2+.035,black);
+ for(let i=-3;i<=3;i++)box(g,.035,.28,.10,i*.13,1.12,long/2+.09,chrome);
+ for(const x of [-.78,.78]){
+   const head=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.11,20),lampMat);head.rotation.x=Math.PI/2;head.position.set(x,1.22,long/2+.08);g.add(head);
+   box(g,.32,.12,.14,x,.82,long/2+.1,chrome);
+ }
+ box(g,2.42,.19,.24,0,.62,long/2+.16,black);
+ box(g,2.42,.19,.24,0,.62,-long/2-.14,black);
+ // wheel arches, chunky tyres and alloy hubs
+ wheels=[];
+ const axle=type==='lc60'?1.52:1.35;
+ for(const x of [-1.12,1.12])for(const z of [-axle,axle]){
+   const arch=new THREE.Mesh(new THREE.TorusGeometry(.59,.105,8,24,Math.PI),black);arch.rotation.z=Math.PI;arch.position.set(x, .76,z);g.add(arch);
+   const wg=new THREE.Group();wg.position.set(x,.68,z);
+   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.34,28),black);tire.rotation.z=Math.PI/2;tire.castShadow=true;wg.add(tire);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.355,20),chrome);rim.rotation.z=Math.PI/2;wg.add(rim);
+   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.37,16),gold);cap.rotation.z=Math.PI/2;wg.add(cap);
+   g.add(wg);wheels.push(wg);
+ }
+ if(type!=='pickup'){
+   const spare=new THREE.Mesh(new THREE.TorusGeometry(.46,.14,10,24),black);spare.position.set(0,1.18,-long/2-.17);g.add(spare);
+ }else{
+   box(g,.08,.75,.08,-.95,1.78,-1.4,chrome);box(g,.08,.75,.08,.95,1.78,-1.4,chrome);
+ }
+ return g;
+}
+car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPoint(.04));car.position.y=.02;
 let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0;
 const speedEl=document.querySelector('#speed');
 const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
 document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
 document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
+document.querySelector('#garage').addEventListener('change',e=>{const old=car;const pos=old.position.clone();const rot=old.rotation.clone();scene.remove(old);car=makeVehicle(e.target.value);car.position.copy(pos);car.rotation.copy(rot);scene.add(car)});
+const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');let playlist=[],trackIndex=0;
+filesInput.addEventListener('change',()=>{playlist=Array.from(filesInput.files||[]);trackIndex=0;loadTrack()});
+function loadTrack(){if(!playlist.length){trackLabel.textContent='إذاعة خاصة — أضف ملفاتك الصوتية من جهازك';return}const file=playlist[trackIndex];audio.src=URL.createObjectURL(file);trackLabel.textContent=file.name;audio.play().catch(()=>{});document.querySelector('#play').textContent='Ⅱ إيقاف'}
+document.querySelector('#play').onclick=()=>{if(!playlist.length){filesInput.click();return}if(audio.paused){audio.play();document.querySelector('#play').textContent='Ⅱ إيقاف'}else{audio.pause();document.querySelector('#play').textContent='▶ تشغيل'}};
+document.querySelector('#next').onclick=()=>{if(playlist.length){trackIndex=(trackIndex+1)%playlist.length;loadTrack()}};
+audio.addEventListener('ended',()=>{if(playlist.length){trackIndex=(trackIndex+1)%playlist.length;loadTrack()}});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
