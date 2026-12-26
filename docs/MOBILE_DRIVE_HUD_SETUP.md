@@ -22,3 +22,10 @@ The component uses pointer down to hold a control and pointer up/exit to release
 - Steering is digital left/right in this adapter. A steering wheel or joystick can instead call `SetSteering(-1..1)` continuously.
 - This is an input bridge, not a finished visual HUD. It does not create buttons, speedometer graphics, camera icons, or a complete scene automatically.
 - Unity import, C# compilation, touch-device testing, and APK build have not been performed in this repository environment.
+
+## Speed display and camera toggle
+
+- Add a Unity UI legacy `Text` label to the HUD and assign it to `UGCSVehicleSpeedometer.speedLabel` on the active vehicle root (which must have a Rigidbody).
+- The speedometer displays Rigidbody speed in km/h. It is a live speed readout, not a gear/transmission simulation.
+- Add `UGCSVehicleCameraRig` to the camera and assign the vehicle's authored `exteriorAnchor` and `interiorAnchor`. Connect a camera UI Button OnClick to `ToggleCameraMode`.
+- Interior view only works when the selected vehicle prefab contains a correctly positioned interior camera anchor. The script cannot create a detailed cabin or camera anchor automatically.
