@@ -12,6 +12,11 @@ namespace UGCS.Vehicle
 
         public Transform ActiveVehicle => activeVehicle;
 
+        public void SetSpawnPoint(Transform value)
+        {
+            if (value != null) spawnPoint = value;
+        }
+
         public bool TrySelect(string vehicleId)
         {
             if (catalog == null || !catalog.TryGet(vehicleId, out var definition) ||
