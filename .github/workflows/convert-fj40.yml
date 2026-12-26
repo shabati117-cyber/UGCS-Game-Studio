@@ -12,39 +12,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install converter
-        run: python -m pip install --upgrade pip trimesh[easy] pygltflib
-      - name: Convert archive
+      - name: Install Blender
         run: |
-          python - <<'PY'
-          import zipfile, pathlib, trimesh, json, os
-          archive = pathlib.Path("web-game/assets/1976-toyota-land-cruiser-fj40-1.zip")
-          outdir = pathlib.Path("/tmp/fj40_src")
-          outdir.mkdir(parents=True, exist_ok=True)
+          sudo apt-get update
+          sudo apt-get install -y blender unzip
+      - name: Extract and convert supported 3D format
+        run: |
+          set -e
+          python3 - <<'PY'
+          import zipfile, pathlib
+          archives=sorted(pathlib.Path("web-game/assets").glob("*.zip"))
+          if not archives: raise SystemExit("No uploaded ZIP archive found")
+          archive=max(archives,key=lambda p:p.stat().st_size)
+          out=pathlib.Path("/tmp/fj40_src"); out.mkdir(exist_ok=True)
           with zipfile.ZipFile(archive) as z:
-              z.extractall(outdir)
-          candidates = list(outdir.rglob("*.obj"))
-          if not candidates:
-              raise SystemExit("No OBJ model found in uploaded ZIP")
-          obj = max(candidates, key=lambda p: p.stat().st_size)
-          scene = trimesh.load(obj, force="scene", process=False)
-          if not isinstance(scene, trimesh.Scene) or len(scene.geometry) == 0:
-              raise SystemExit("OBJ import produced no mesh geometry")
-          output = pathlib.Path("web-game/assets/1976-toyota-land-cruiser-fj40.glb")
-          output.parent.mkdir(parents=True, exist_ok=True)
-          data = scene.export(file_type="glb")
-          output.write_bytes(data)
-          check = trimesh.load(output, force="scene", process=False)
-          if len(check.geometry) == 0:
-              raise SystemExit("GLB verification failed: no geometry")
-          raw = output.read_bytes()
-          if raw[:4] != b"glTF" or int.from_bytes(raw[8:12], "little") != len(raw):
-              raise SystemExit("GLB header/length validation failed")
-          print(json.dumps({"obj":str(obj),"meshes":len(check.geometry),"bytes":len(raw)}))
+              bad=z.testzip()
+              if bad: raise SystemExit("Corrupt ZIP member: "+bad)
+              z.extractall(out)
+          files=[str(p) for p in out.rglob("*") if p.is_file()]
+          print("Archive:",archive,"Files:",len(files))
+          for p in files: print(p)
           PY
+          cat > /tmp/convert_fj40.py <<'PY'
+          import bpy, pathlib, sys, json
+          root=pathlib.Path("/tmp/fj40_src")
+          candidates=[p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".fbx",".obj",".dae",".gltf",".glb",".blend"}]
+          if not candidates: raise SystemExit("ZIP contains no supported 3D model (.fbx/.obj/.dae/.gltf/.glb/.blend)")
+          priorities={".blend":0,".fbx":1,".gltf":2,".glb":3,".obj":4,".dae":5}
+          src=max(candidates,key=lambda p:(-priorities[p.suffix.lower()],p.stat().st_size))
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          ext=src.suffix.lower()
+          if ext==".blend": bpy.ops.wm.open_mainfile(filepath=str(src))
+          elif ext==".fbx": bpy.ops.import_scene.fbx(filepath=str(src),use_image_search=True)
+          elif ext==".obj":
+              if hasattr(bpy.ops.wm,"obj_import"): bpy.ops.wm.obj_import(filepath=str(src))
+              else: bpy.ops.import_scene.obj(filepath=str(src))
+          elif ext==".dae": bpy.ops.wm.collada_import(filepath=str(src))
+          elif ext in {".gltf",".glb"}: bpy.ops.import_scene.gltf(filepath=str(src))
+          meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+          if not meshes: raise SystemExit("Blender imported no mesh geometry from "+str(src))
+          bpy.ops.object.select_all(action="SELECT")
+          out=pathlib.Path("web-game/assets/1976-toyota-land-cruiser-fj40.glb")
+          out.parent.mkdir(parents=True,exist_ok=True)
+          bpy.ops.export_scene.gltf(filepath=str(out),export_format="GLB",use_selection=True)
+          raw=out.read_bytes()
+          if raw[:4]!=b"glTF" or int.from_bytes(raw[8:12],"little")!=len(raw): raise SystemExit("GLB header validation failed")
+          print(json.dumps({"source":str(src),"meshes":len(meshes),"bytes":len(raw)}))
+          PY
+          blender -b --python /tmp/convert_fj40.py
       - name: Commit converted model
         run: |
           git config user.name "github-actions[bot]"
