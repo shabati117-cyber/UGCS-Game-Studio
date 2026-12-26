@@ -31,6 +31,7 @@
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#102b2c;color:#f1cf7a;font-weight:700;z-index:5}
 #error{display:none;position:fixed;inset:0;place-items:center;padding:30px;text-align:center;background:#102b2c;z-index:8}
 @media(min-width:800px){.ctrl{width:74px;height:74px}#controls{left:5%;right:5%;bottom:28px}}
+#walkMode{display:none;position:fixed;bottom:132px;left:12px;z-index:5;gap:8px;pointer-events:auto}#walkMode button{background:#092326eF;border:1px solid #d6b66b;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800}#walkMode button.active{background:#a77b35}
 #gearPanel{position:fixed;top:112px;left:12px;z-index:4;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #d6b66b;border-radius:12px;background:#092326eF;color:#fff;font-size:12px;pointer-events:auto}
 #gear{max-width:112px;background:#183b3b;color:#fff;border:1px solid #c9b276;border-radius:8px;padding:7px;font-weight:700}
 #exitCar{background:#a77b35;color:#fff;border:1px solid #f0d28b;border-radius:8px;padding:8px 10px;font-weight:800}
@@ -60,6 +61,7 @@
 <select id="garage" aria-label="اختيار السيارة"><option value="lc40">لاندكروزر 40</option><option value="lc60">لاندكروزر 60</option><option value="pickup">بيك أب 70</option></select>
 <div id="customizer"><label>الهيكل <input id="bodyColor" type="color" value="#c39b51"></label><label id="roofChoice">السقف <input id="roofColor" type="color" value="#172321"></label><label id="stripeChoice"><input id="stripeToggle" type="checkbox" checked> الخط الجانبي</label></div>
 <div id="radio"><div style="font-weight:800;margin-bottom:5px">📻 إذاعة السيارة</div><button id="play">▶ تشغيل</button> <button id="next">التالي</button> <label for="musicFiles">إضافة ملفات</label><input id="musicFiles" type="file" accept="audio/*" multiple><span id="track">إذاعة خاصة — أضف ملفاتك الصوتية من جهازك</span><audio id="audio"></audio></div>
+<div id="walkMode"><button id="runToggle" type="button">ركض: متوقف</button><button id="walkHelp" type="button">استخدم البنزين للمشي</button></div>
 <div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="P">P · وقوف</option><option value="R">R · رجوع</option><option value="N">N · محايد</option><option value="D" selected>D · أمام</option></select><button id="exitCar">نزول من السيارة</button></div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button></div>
@@ -124,7 +126,7 @@ for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-9
 function house(x,z,w=12,h=12,d=10){const group=new THREE.Group();const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);wall.position.y=h/2;wall.castShadow=true;wall.receiveShadow=true;group.add(wall);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.65,d+1),mat(0x554e43));roof.position.y=h+.32;group.add(roof);
 for(let level=0;level<Math.max(1,Math.floor(h/4));level++)for(let col=0;col<2;col++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.1,.16),dark);win.position.set((col-.5)*w*.48,2.5+level*3.4,d/2+.09);group.add(win);const lintel=new THREE.Mesh(new THREE.TorusGeometry(.68,.12,6,12,Math.PI),stone);lintel.rotation.z=Math.PI;lintel.position.set(win.position.x,win.position.y+1.02,d/2+.1);group.add(lintel)}
-stoneDetails(group,w,h,d);group.position.set(x,0,z);scene.add(group)}
+stoneDetails(group,w,h,d);group.position.set(x,0,z);group.userData.solid={x,z,r:Math.max(w,d)*.62};scene.add(group)}
 [[-55,-52,13,16,12],[-78,-35,11,13,10],[-48,-12,14,18,12],[-88,-5,12,14,11],[58,-78,14,17,12],[82,-55,12,14,10],[62,-25,11,12,10],[100,-8,14,16,12]].forEach(a=>house(...a));
 // More convincing village dressing: layered stone courses, wooden lintels, doors, roof parapets and scattered trees.
 function tree(x,z,scale=1){
@@ -300,7 +302,7 @@ let gear='D',onFoot=false;
 
 // A low-poly but fully 3D Yemeni-dressed pedestrian, shown beside the vehicle on exit.
 function createYemeniPedestrian(){
- const person=new THREE.Group();
+ const person=new THREE.Group(),walkLimbs=[];
  const robeMat=mat(0xf0eee4,.95),skinMat=mat(0x9a6848,.95),scarfMat=mat(0xb8a17a,.95),scarfDark=mat(0x4b3328,.9),sandalMat=mat(0x30251f,.9);
  const mesh=(geo,material,x,y,z)=>{const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;person.add(o);return o};
  mesh(new THREE.CylinderGeometry(.34,.43,.98,12),robeMat,0,1.03,0);
@@ -308,9 +310,9 @@ function createYemeniPedestrian(){
  // neck and arms with natural hanging sleeves
  mesh(new THREE.CylinderGeometry(.09,.1,.16,10),skinMat,0,1.62,0);
  for(const side of [-1,1]){
-  const arm=mesh(new THREE.CapsuleGeometry(.105,.52,4,8),robeMat,side*.39,1.18,.01);arm.rotation.z=side*-.12;
+  const arm=mesh(new THREE.CapsuleGeometry(.105,.52,4,8),robeMat,side*.39,1.18,.01);arm.rotation.z=side*-.12;walkLimbs.push({o:arm,phase:side===-1?0:Math.PI,axis:'z',base:arm.rotation.z});
   const hand=mesh(new THREE.SphereGeometry(.09,10,8),skinMat,side*.42,.84,.02);
-  const leg=mesh(new THREE.CapsuleGeometry(.12,.55,4,8),robeMat,side*.17,.36,0);
+  const leg=mesh(new THREE.CapsuleGeometry(.12,.55,4,8),robeMat,side*.17,.36,0);walkLimbs.push({o:leg,phase:side===-1?Math.PI:0,axis:'x',base:0});
   mesh(new THREE.BoxGeometry(.22,.09,.34),sandalMat,side*.17,.07,.07);
  }
  // Yemeni-style wrapped head shawl with a folded crown and two cloth tails.
@@ -320,10 +322,13 @@ function createYemeniPedestrian(){
  const tail=mesh(new THREE.BoxGeometry(.17,.46,.055),scarfMat,-.19,1.72,-.18);tail.rotation.x=-.18;
  const tail2=mesh(new THREE.BoxGeometry(.16,.38,.05),scarfMat,.19,1.75,-.18);tail2.rotation.x=-.16;
  const waist=mesh(new THREE.CylinderGeometry(.355,.36,.09,12),scarfDark,0,.72,0);
- return person;
+ person.userData.walkLimbs=walkLimbs;return person;
 }
 const pedestrian=createYemeniPedestrian();pedestrian.visible=false;scene.add(pedestrian);
-const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar');
+const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle');
+let running=false,footYaw=0,walkPhase=0;
+const solidObstacles=[];scene.traverse(o=>{if(o.userData?.solid)solidObstacles.push(o.userData.solid)});
+function blockedAt(x,z,clearance=1){return solidObstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+clearance)}
 gearSelect.addEventListener('change',()=>{
  if(Math.abs(speed)>.15){gearSelect.value=gear;document.querySelector('#hint').textContent='أوقف السيارة تمامًا قبل تغيير وضع القير.';return}
  gear=gearSelect.value;gas=false;
@@ -332,12 +337,13 @@ gearSelect.addEventListener('change',()=>{
 exitButton.addEventListener('click',()=>{
  if(!onFoot){
   if(Math.abs(speed)>.15){document.querySelector('#hint').textContent='أوقف السيارة قبل النزول.';return}
-  onFoot=true;inside=false;pedestrian.visible=true;exitButton.textContent='ركوب السيارة';
+  onFoot=true;inside=false;pedestrian.visible=true;footYaw=yaw;pedestrian.position.set(car.position.x+Math.cos(yaw)*2.1,car.position.y,car.position.z-Math.sin(yaw)*2.1);gearPanel.style.display='none';walkMode.style.display='flex';running=false;runToggle.classList.remove('active');runToggle.textContent='ركض: متوقف';exitButton.textContent='ركوب السيارة';
   document.querySelector('#camera').textContent='خارجية';
  }else{
-  onFoot=false;pedestrian.visible=false;exitButton.textContent='نزول من السيارة';
+  onFoot=false;pedestrian.visible=false;gearPanel.style.display='flex';walkMode.style.display='none';running=false;exitButton.textContent='نزول من السيارة';
  }
 });
+runToggle.addEventListener('click',()=>{running=!running;runToggle.classList.toggle('active',running);runToggle.textContent=running?'ركض: مفعّل':'ركض: متوقف'});
 const speedEl=document.querySelector('#speed');
 const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
 document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
@@ -361,7 +367,7 @@ if(brake)speed=Math.max(0,speed-19*dt);
 if(gear==='P'||gear==='N'||onFoot)speed=Math.max(0,speed-14*dt);
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,5*dt));
 const routeLength=curve.getLength(),driveDirection=gear==='R'?-1:1;
-if(driving)routeT=THREE.MathUtils.clamp(routeT+(speed*dt*driveDirection)/routeLength,.015,.985);
+if(driving){const proposedT=THREE.MathUtils.clamp(routeT+(speed*dt*driveDirection)/routeLength,.015,.985);const pp=curve.getPointAt(proposedT),tt=curve.getTangentAt(proposedT).normalize(),ss=new THREE.Vector3(tt.z,0,-tt.x).normalize();const px=pp.x+ss.x*laneOffset,pz=pp.z+ss.z*laneOffset;if(blockedAt(px,pz,1.65)){speed=0;gas=false;document.querySelector('#hint').textContent='اصطدمت السيارة بعائق؛ غيّر اتجاهك أو ارجع للخلف.';}else routeT=proposedT;}
 laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.075*dt,-2.35,2.35);
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
 const guideT=THREE.MathUtils.clamp(routeT+(gear==='R'?.055:-.055),.015,.985),guidePoint=curve.getPointAt(guideT);
@@ -369,8 +375,8 @@ routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
 routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
 car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
 yaw=Math.atan2(routeDir.x,routeDir.z)+steer*.30;car.rotation.y=yaw;
-const personSide=sideVec.clone().multiplyScalar(2.25);
-pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;
+if(!onFoot){const personSide=sideVec.clone().multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;}
+else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running?.72:.42):0)});}
 wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
