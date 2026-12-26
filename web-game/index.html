@@ -371,7 +371,7 @@ car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y
 yaw=Math.atan2(routeDir.x,routeDir.z)+steer*.30;car.rotation.y=yaw;
 const personSide=sideVec.clone().multiplyScalar(2.25);
 pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;
-wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i<2)w.rotation.y=steer*.38});
+wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
