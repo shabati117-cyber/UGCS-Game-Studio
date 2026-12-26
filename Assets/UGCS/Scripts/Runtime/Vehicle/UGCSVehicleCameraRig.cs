@@ -29,6 +29,27 @@ namespace UGCS.Vehicle
         public bool CanUseInterior => interiorAnchor != null;
         public bool CanUseExterior => exteriorAnchor != null;
 
+        public void BindVehicleAnchors(Transform vehicleRoot)
+        {
+            if (vehicleRoot == null) return;
+            exteriorAnchor = FindChildRecursive(vehicleRoot, "Camera_Exterior");
+            interiorAnchor = FindChildRecursive(vehicleRoot, "Camera_Interior");
+            initialized = false;
+            if (currentMode == ViewMode.Interior && !CanUseInterior)
+                currentMode = ViewMode.Exterior;
+        }
+
+        private static Transform FindChildRecursive(Transform root, string childName)
+        {
+            if (root.name == childName) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindChildRecursive(root.GetChild(i), childName);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         private void Awake()
         {
             currentMode = defaultMode;
