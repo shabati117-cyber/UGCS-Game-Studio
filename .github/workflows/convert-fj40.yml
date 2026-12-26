@@ -15,7 +15,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender unzip
+          sudo apt-get install -y blender unzip python3-numpy
       - name: Extract and convert supported 3D format
         run: |
           set -e
@@ -72,11 +72,15 @@ jobs:
           if raw[:4]!=b"glTF" or int.from_bytes(raw[8:12],"little")!=len(raw): raise SystemExit("GLB header validation failed")
           print(json.dumps({"source":str(src),"meshes":len(meshes),"bytes":len(raw)}))
           PY
-          blender -b --python /tmp/convert_fj40.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender -b --python /tmp/convert_fj40.py
       - name: Commit converted model
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -s web-game/assets/1976-toyota-land-cruiser-fj40.glb ]; then
+            echo "Expected GLB output was not created"
+            exit 1
+          fi
           git add web-game/assets/1976-toyota-land-cruiser-fj40.glb
           git commit -m "Convert uploaded FJ40 model to verified GLB" || echo "No changes"
           git push
