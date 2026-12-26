@@ -220,6 +220,18 @@ function makeVehicle(type){
  }else{
    box(g,.08,.75,.08,-.95,1.78,-1.4,chrome);box(g,.08,.75,.08,.95,1.78,-1.4,chrome);
  }
+ // Driver cockpit: dashboard, instrument binnacle and steering wheel.
+ box(g,2.0,.30,.48,0,1.30,.62,mat(0x202725,.72,.18));
+ box(g,1.92,.08,.12,0,1.49,.62,mat(0x5c625b,.5,.25));
+ box(g,.62,.22,.07,-.52,1.53,.39,mat(0x101817,.35,.15));
+ for(let k=0;k<3;k++){const dial=new THREE.Mesh(new THREE.CircleGeometry(.075,20),new THREE.MeshBasicMaterial({color:k===1?0x9fbd9a:0xd9d3b9}));dial.position.set(-.70+k*.18,1.54,.345);g.add(dial)}
+ const steeringWheel=new THREE.Group();steeringWheel.position.set(-.60,1.53,.20);g.add(steeringWheel);
+ steeringWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),black));
+ steeringWheel.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),chrome));
+ steeringWheel.add(new THREE.Mesh(new THREE.BoxGeometry(.38,.045,.045),chrome));
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),gold);hub.rotation.x=Math.PI/2;steeringWheel.add(hub);
+ g.userData.steeringWheel=steeringWheel;
+ box(g,.18,.18,.24,-.60,1.28,.34,black);box(g,.28,.10,.20,.48,1.42,.34,black);
  return g;
 }
 car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPointAt(.015));car.position.y=curve.getPointAt(.015).y+.04;
@@ -235,6 +247,10 @@ function loadFJ40Model(){
   model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   const root=new THREE.Group();root.add(model);
+  const cockpit=makeVehicle('lc40');
+  const cockpitParts=cockpit.children.filter(o=>o===cockpit.userData.steeringWheel||(o.position.y>1.25&&o.position.z>.1));
+  cockpitParts.forEach(o=>{cockpit.remove(o);root.add(o)});
+  root.userData.steeringWheel=cockpit.userData.steeringWheel;
   const bodyFallback=mat(0xc39b51,.38,.18),roofFallback=mat(0x172321,.32,.2);
   root.userData.bodyMat=bodyFallback;root.userData.roofMat=roofFallback;root.userData.stripes=[];
   model.traverse(o=>{
@@ -252,7 +268,9 @@ function loadFJ40Model(){
   }
   root.userData.headlights=headlamps;
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
-  scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);wheels=[];
+  scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
+  wheels=[];
+  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheels.push(o.parent)});
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
@@ -334,22 +352,23 @@ if(gear==='P'||gear==='N'||onFoot)speed=Math.max(0,speed-14*dt);
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,5*dt));
 const routeLength=curve.getLength(),driveDirection=gear==='R'?-1:1;
 if(driving)routeT=THREE.MathUtils.clamp(routeT+(speed*dt*driveDirection)/routeLength,.015,.985);
-laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.045*dt,-2.35,2.35);
+laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.075*dt,-2.35,2.35);
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
 const guideT=THREE.MathUtils.clamp(routeT+(gear==='R'?.055:-.055),.015,.985),guidePoint=curve.getPointAt(guideT);
 routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
 routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
 car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
-yaw=Math.atan2(routeDir.x,routeDir.z);car.rotation.y=yaw;
+yaw=Math.atan2(routeDir.x,routeDir.z)+steer*.30;car.rotation.y=yaw;
 const personSide=sideVec.clone().multiplyScalar(2.25);
 pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;
-wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i<2)w.rotation.y=steer*.28});
+wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i<2)w.rotation.y=steer*.38});
+if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
 const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
 let targetPos,targetLook;
 if(onFoot){targetPos=pedestrian.position.clone().add(new THREE.Vector3(0,3.2,0)).addScaledVector(forward,-5.8);targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.1,0))}
-else if(inside){targetPos=car.position.clone().add(new THREE.Vector3(0,2.15,0)).addScaledVector(forward,.45);targetLook=targetPos.clone().addScaledVector(forward,28).add(new THREE.Vector3(0,-.4,0))}
+else if(inside){targetPos=car.position.clone().add(new THREE.Vector3(-.12,1.82,0)).addScaledVector(forward,-.18);targetLook=car.position.clone().add(new THREE.Vector3(0,1.55,0)).addScaledVector(forward,22)}
 else{targetPos=car.position.clone().add(new THREE.Vector3(0,5.5,0)).addScaledVector(forward,-10);targetLook=car.position.clone().add(new THREE.Vector3(0,1,0)).addScaledVector(forward,3)}
 targetPos.x+=lookX*9;targetPos.y+=lookY*9;camera.position.lerp(targetPos,1-Math.pow(.001,dt));camera.lookAt(targetLook);
 renderer.render(scene,camera)}
