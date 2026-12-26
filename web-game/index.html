@@ -85,7 +85,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700,100,100),groundMat);
 // Irregular mountain ridges and a broad valley wall.
 function ridge(x,z,sx,sy,sz,color){const g=new THREE.SphereGeometry(1,18,12);const o=new THREE.Mesh(g,mat(color));o.position.set(x,sy*.35,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 for(let i=0;i<34;i++){let x=(i%9-4)*62+(Math.random()-.5)*20,z=-180-Math.floor(i/9)*100;ridge(x,z,35+Math.random()*35,35+Math.random()*75,48+Math.random()*30, i%3?0x777d72:0x8d8c7d)}
-for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,145,28,45+Math.random()*45,55,0x666f65)}
+// Keep the ridge behind the starting area; the previous ridge crossed the road and buried the spawn point.
+for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,330,28,45+Math.random()*45,55,0x666f65)}
 // Winding hillside road ribbon
 const pts=[new THREE.Vector3(0,.18,210),new THREE.Vector3(-8,.2,160),new THREE.Vector3(12,.25,110),new THREE.Vector3(22,.35,65),new THREE.Vector3(4,.5,20),new THREE.Vector3(-24,.6,-25),new THREE.Vector3(-14,.8,-75),new THREE.Vector3(18,1,-120),new THREE.Vector3(30,1.2,-175)];
 const curve=new THREE.CatmullRomCurve3(pts);const roadGeo=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-5,0),new THREE.Vector2(5,0),new THREE.Vector2(5,.12),new THREE.Vector2(-5,.12)]),{steps:180,bevelEnabled:false,extrudePath:curve});
@@ -221,7 +222,7 @@ function makeVehicle(type){
  }
  return g;
 }
-car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPoint(.04));car.position.y=.02;
+car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPointAt(.015));car.position.y=curve.getPointAt(.015).y+.04;
 // Load the licensed, detailed FJ40 model when its GLB asset is present in /assets.
 let fj40Loaded=false;
 function loadFJ40Model(){
@@ -265,7 +266,7 @@ bodyPicker.addEventListener('input',()=>{if(car.userData.bodyMat.setColor)car.us
 roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.userData.roofMat.setColor(roofPicker.value);else car.userData.roofMat.color.set(roofPicker.value)});
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
-let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.04,laneOffset=0;
+let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.015,laneOffset=0;
 let gear='D',onFoot=false;
 
 
