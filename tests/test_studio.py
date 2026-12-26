@@ -62,3 +62,10 @@ class TestStudioInterface(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_project_manifest_export_uses_schema_field_names(self):
+        self.assertIn("projectId,displayName:title", self.source)
+        self.assertIn("targetPlatforms:platformMap[platform]", self.source)
+        self.assertIn("createdUtc:new Date().toISOString()", self.source)
+        self.assertIn("projects:read().map(p=>p.manifest", self.source)
+        self.assertNotIn("projects:read()});", self.source)
