@@ -40,6 +40,20 @@
 </head>
 <body>
 <div id="view"></div><div id="loading">جارٍ تجهيز تجربة القيادة…</div><div id="error"></div>
+<script>
+(function(){
+ const timer=setTimeout(function(){
+  const loading=document.getElementById('loading');
+  const error=document.getElementById('error');
+  if(loading && getComputedStyle(loading).display!=='none'){
+   loading.style.display='none';
+   error.style.display='grid';
+   error.innerHTML='<div style="max-width:420px;line-height:1.9"><strong>تعذّر بدء تجربة القيادة</strong><p>لم يكتمل تحميل محرك الرسوم. قد يكون اتصال مكتبة العرض ثلاثية الأبعاد محجوبًا أو بطيئًا.</p><button onclick="location.reload()" style="padding:12px 20px;border:1px solid #d6b66b;border-radius:10px;background:#245457;color:white;font-weight:700">إعادة المحاولة</button></div>';
+  }
+ },22000);
+ window.addEventListener('ugcs-ready',function(){clearTimeout(timer);});
+})();
+</script>
 <div id="top"><div class="pill">UGCS · تجربة قيادة ثلاثية الأبعاد</div><div class="pill"><span id="speed">0</span> km/h</div></div>
 <div id="hint">نسخة متصفح تجريبية — ليست تصويرًا نهائيًا للقرية.</div>
 <div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
@@ -338,7 +352,7 @@ else if(inside){targetPos=car.position.clone().add(new THREE.Vector3(0,2.15,0)).
 else{targetPos=car.position.clone().add(new THREE.Vector3(0,5.5,0)).addScaledVector(forward,-10);targetLook=car.position.clone().add(new THREE.Vector3(0,1,0)).addScaledVector(forward,3)}
 targetPos.x+=lookX*9;targetPos.y+=lookY*9;camera.position.lerp(targetPos,1-Math.pow(.001,dt));camera.lookAt(targetLook);
 renderer.render(scene,camera)}
-animate();document.querySelector('#loading').style.display='none';
+animate();document.querySelector('#loading').style.display='none';window.dispatchEvent(new Event('ugcs-ready'));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }catch(err){document.querySelector('#loading').style.display='none';const e=document.querySelector('#error');e.style.display='grid';e.textContent='تعذر تحميل محرك العرض ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الصفحة. '+err.message}
 </script></body></html>
