@@ -318,7 +318,7 @@ const routeLength=curve.getLength(),driveDirection=gear==='R'?-1:1;
 if(driving)routeT=THREE.MathUtils.clamp(routeT+(speed*dt*driveDirection)/routeLength,.015,.985);
 laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.045*dt,-2.35,2.35);
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
-const guideT=Math.min(.985,routeT+.055),guidePoint=curve.getPointAt(guideT);
+const guideT=THREE.MathUtils.clamp(routeT+(gear==='R'?.055:-.055),.015,.985),guidePoint=curve.getPointAt(guideT);
 routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
 routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
 car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
