@@ -424,14 +424,12 @@ exitButton.addEventListener('click',()=>{
 });
 runToggle.addEventListener('click',()=>{running=!running;runToggle.classList.toggle('active',running);runToggle.textContent=running?'ركض: مفعّل':'ركض: متوقف'});
 const mapCanvas=document.querySelector('#miniMap'),mapCtx=mapCanvas.getContext('2d');
-const missionTarget=new THREE.Vector3(37,0,-45);
-const missionBeacon=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,3.5,10),new THREE.MeshBasicMaterial({color:0xffc83d}));
-missionBeacon.position.set(37,2,-45);scene.add(missionBeacon);
+// Free-roam minimap: no unverified route or destination is drawn.
 function drawMiniMap(){
  const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height;c.clearRect(0,0,w,h);c.fillStyle='#304b3b';c.fillRect(0,0,w,h);
  const mx=x=>w/2+(x-car.position.x)*.58,my=z=>h/2+(z-car.position.z)*.58;
- c.strokeStyle='#d2b58a';c.lineWidth=4;c.setLineDash([8,7]);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(mx(p.x),my(p.z)):c.moveTo(mx(p.x),my(p.z)));c.stroke();c.setLineDash([]);
- c.fillStyle='#e8c66c';c.beginPath();c.arc(mx(37),my(-45),5,0,7);c.fill();
+ 
+ 
  c.save();c.translate(w/2,h/2);c.rotate(-yaw);c.fillStyle='white';c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.fill();c.restore();
 }
 const speedEl=document.querySelector('#speed');
@@ -498,9 +496,10 @@ else speed=Math.max(0,speed-(brake?20:gear==='P'?24:gear==='N'?5:1.8)*dt);
 if(onFoot)speed=0;
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
 updateNearestRouteStation();
-const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
+const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize();
+const routeDistance=Math.hypot(car.position.x-routePoint.x,car.position.z-routePoint.z);
 if(driving){yaw+=steer*(.30+Math.min(speed,18)*.032)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
-car.position.y=0.02;
+car.position.y=routeDistance<4.4?routePoint.y+.01:.02;
 
 car.rotation.y=yaw;
 if(!onFoot){const personSide=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=.03;pedestrian.rotation.y=yaw+Math.PI/2;}
@@ -509,10 +508,8 @@ wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
-const md=Math.hypot(car.position.x-37,car.position.z+45);
-document.querySelector('#missionDistance').textContent='المسافة: '+Math.round(md)+' م';
-document.querySelector('#missionStatus').textContent=md<7?'وصلت إلى مسجد الريدة!':'اتجه إلى مسجد الريدة';
-missionBeacon.visible=md>=7;drawMiniMap();
+document.querySelector('#missionStatus').textContent='تجول حر — لا يوجد مسار مفروض';
+document.querySelector('#missionDistance').textContent='القيادة حرة';drawMiniMap();
 const cameraYaw=onFoot?footYaw:yaw;const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
 let targetPos,targetLook;
 if(onFoot){targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.05,0));targetPos=targetLook.clone().add(new THREE.Vector3(0,2.7,0)).addScaledVector(forward,-5.2)}
