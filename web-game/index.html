@@ -113,18 +113,23 @@ function ridge(x,z,sx,sy,sz,color){const g=new THREE.SphereGeometry(1,18,12);con
 for(let i=0;i<34;i++){let x=(i%9-4)*62+(Math.random()-.5)*20,z=-180-Math.floor(i/9)*100;ridge(x,z,35+Math.random()*35,35+Math.random()*75,48+Math.random()*30, i%3?0x777d72:0x8d8c7d)}
 // Keep the ridge behind the starting area; the previous ridge crossed the road and buried the spawn point.
 for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,330,28,45+Math.random()*45,55,0x666f65)}
-// Winding hillside road ribbon
+// Winding rural dirt road inspired by the user's village street photos.
 const pts=[new THREE.Vector3(0,.18,210),new THREE.Vector3(-8,.2,160),new THREE.Vector3(12,.25,110),new THREE.Vector3(22,.35,65),new THREE.Vector3(4,.5,20),new THREE.Vector3(-24,.6,-25),new THREE.Vector3(-14,.8,-75),new THREE.Vector3(18,1,-120),new THREE.Vector3(30,1.2,-175)];
-const curve=new THREE.CatmullRomCurve3(pts);const roadGeo=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-5,0),new THREE.Vector2(5,0),new THREE.Vector2(5,.12),new THREE.Vector2(-5,.12)]),{steps:180,bevelEnabled:false,extrudePath:curve});
-const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;scene.add(road);
-// Clearly visible road edge markings and dashed white center divider.
-for(const side of [-1,1]){
- const edgePts=[];
- for(let k=0;k<=180;k++){const u=k/180,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();edgePts.push(p.clone().addScaledVector(n,side*4.65).add(new THREE.Vector3(0,.22,0)))}
- const edgeCurve=new THREE.CatmullRomCurve3(edgePts);
- scene.add(new THREE.Mesh(new THREE.TubeGeometry(edgeCurve,220,.075,8,false),new THREE.MeshBasicMaterial({color:0xffffff})));
-}
-for(let k=5;k<175;k+=9){const a=curve.getPointAt(k/180),b=curve.getPointAt(Math.min(1,(k+4)/180));const mid=a.clone().lerp(b,.5);const dir=curve.getTangentAt(k/180);const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.055,Math.max(1,a.distanceTo(b))),new THREE.MeshBasicMaterial({color:0xf5edcf}));dash.position.set(mid.x,mid.y+.23,mid.z);dash.rotation.y=Math.atan2(dir.x,dir.z);scene.add(dash)}
+const curve=new THREE.CatmullRomCurve3(pts);
+const dirtCanvas=document.createElement('canvas');dirtCanvas.width=512;dirtCanvas.height=512;
+const dirtCtx=dirtCanvas.getContext('2d');dirtCtx.fillStyle='#88765c';dirtCtx.fillRect(0,0,512,512);
+for(let i=0;i<18000;i++){const shade=Math.floor(75+Math.random()*75);dirtCtx.fillStyle='rgba('+shade+','+Math.floor(shade*.84)+','+Math.floor(shade*.63)+','+(0.08+Math.random()*.2)+')';const r=.4+Math.random()*3.4;dirtCtx.beginPath();dirtCtx.ellipse(Math.random()*512,Math.random()*512,r*1.5,r,Math.random()*3.14,0,Math.PI*2);dirtCtx.fill()}
+const dirtTexture=new THREE.CanvasTexture(dirtCanvas);dirtTexture.wrapS=dirtTexture.wrapT=THREE.RepeatWrapping;dirtTexture.repeat.set(1,15);dirtTexture.colorSpace=THREE.SRGBColorSpace;
+const ruralRoadMat=new THREE.MeshStandardMaterial({map:dirtTexture,color:0xffffff,roughness:1});
+const roadSegments=220,roadVertices=[],roadUvs=[],roadIndices=[];
+for(let i=0;i<=roadSegments;i++){const u=i/roadSegments,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize(),width=3.7+Math.sin(u*19)*.48+Math.sin(u*43)*.22;for(const side of [-1,1]){const ripple=Math.sin(i*2.7+side*1.4)*.035+Math.sin(i*.73)*.045,edge=side*width+ripple;roadVertices.push(p.x+n.x*edge,p.y+.035+Math.abs(ripple)*.18,p.z+n.z*edge);roadUvs.push(side===-1?0:1,u*15)}if(i<roadSegments){const a=i*2;roadIndices.push(a,a+1,a+2,a+1,a+3,a+2)}}
+const ruralRoadGeo=new THREE.BufferGeometry();ruralRoadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));ruralRoadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));ruralRoadGeo.setIndex(roadIndices);ruralRoadGeo.computeVertexNormals();
+const road=new THREE.Mesh(ruralRoadGeo,ruralRoadMat);road.receiveShadow=true;scene.add(road);
+// Natural dirt shoulders without painted highway lines or roadside posts.
+const shoulderMat=mat(0x76664f,1);
+for(const side of [-1,1]){const shoulderPts=[];for(let i=0;i<=100;i++){const u=i/100,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();shoulderPts.push(new THREE.Vector3(p.x+n.x*side*(4.1+Math.sin(u*21)*.25),p.y+.012,p.z+n.z*side*(4.1+Math.sin(u*21)*.25)))}const shoulderCurve=new THREE.CatmullRomCurve3(shoulderPts);scene.add(new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve,160,.17,5,false),shoulderMat))}
+const gravelGeo=new THREE.DodecahedronGeometry(1,0),gravelMat=mat(0x8d8576,1),gravel=new THREE.InstancedMesh(gravelGeo,gravelMat,420),gravelDummy=new THREE.Object3D();
+for(let i=0;i<420;i++){const u=.015+Math.random()*.97,p=curve.getPointAt(u),t=curve.getTangentAt(u),n=new THREE.Vector3(t.z,0,-t.x).normalize(),offset=(Math.random()-.5)*9.2;gravelDummy.position.set(p.x+n.x*offset,p.y+.08+Math.random()*.08,p.z+n.z*offset);const size=.035+Math.random()*.13;gravelDummy.scale.set(size*(.8+Math.random()),size*.45,size*(.7+Math.random()));gravelDummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);gravelDummy.updateMatrix();gravel.setMatrixAt(i,gravelDummy.matrix)}gravel.instanceMatrix.needsUpdate=true;gravel.receiveShadow=true;scene.add(gravel);
 // High-visibility navigation line: a continuous golden center guide with a bright core.
 const routeGuideCurve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,p.y+.48,p.z)));
 const routeGuideGlow=new THREE.Mesh(
@@ -150,8 +155,7 @@ const markerBall=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),new THREE.Me
 const markerHalo=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,8,28),new THREE.MeshBasicMaterial({color:0xffc83d}));
 markerHalo.rotation.x=Math.PI/2;routeGuideMarker.add(markerBall,markerHalo);scene.add(routeGuideMarker);
 
-// Road shoulder markers
-for(let i=0;i<=180;i+=5){const p=curve.getPoint(i/180);const t=curve.getTangent(i/180);const n=new THREE.Vector3(-t.z,0,t.x).normalize();for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),mat(0xd4c49a));post.position.copy(p).addScaledVector(n,side*5.5);post.position.y+=.25;scene.add(post)}}
+// Natural village street shoulders replace highway-style roadside posts.
 // Terraced contours and small agricultural patches
 for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-95+row*28;const terrace=new THREE.Mesh(new THREE.BoxGeometry(27,.35,12),mat((row+j)%2?0x71835a:0x819064));terrace.position.set(x,.45,z);terrace.rotation.y=(j%2-.5)*.08;terrace.receiveShadow=true;scene.add(terrace)}
 // Stone village houses: layered stone walls, flat roofs, arched-looking dark window recesses.
