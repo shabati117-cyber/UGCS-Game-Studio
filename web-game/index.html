@@ -274,19 +274,51 @@ for(let i=0;i<8;i++){const p=curve.getPoint(.1+i*.1);const pole=new THREE.Mesh(n
 let car=new THREE.Group();scene.add(car);let wheels=[];
 const paint=mat(0xc5a35e,.34,.22),black=mat(0x171b1b,.8),chrome=mat(0xb9b8a9,.28,.75),lampMat=new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0x9b7d38,emissiveIntensity:.45});
 function box(parent,w,h,d,x,y,z,material,bevel=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+ function addRearLampSet(parent,x,y,z){
+  box(parent,.34,.52,.13,x,y,z,black);
+  const redMat=new THREE.MeshStandardMaterial({color:0x9b1010,emissive:0xd81712,emissiveIntensity:.85,roughness:.24});
+  const amberMat=new THREE.MeshStandardMaterial({color:0xc46b12,emissive:0x6e2600,emissiveIntensity:.22,roughness:.28});
+  const whiteMat=new THREE.MeshStandardMaterial({color:0xd9e1df,emissive:0x303b3b,emissiveIntensity:.12,roughness:.25});
+  box(parent,.25,.25,.055,x,y+.115,z-.095,redMat);
+  box(parent,.25,.105,.055,x,y-.075,z-.095,amberMat);
+  box(parent,.25,.075,.055,x,y-.165,z-.095,whiteMat);
+  const glow=new THREE.PointLight(0xff2118,.65,5,2);glow.position.set(x,y,z-.24);parent.add(glow);
+  (parent.userData.tailLamps||(parent.userData.tailLamps=[])).push(redMat);
+  (parent.userData.tailLights||(parent.userData.tailLights=[])).push(glow);
+ }
 function makeVehicle(type){
  const g=new THREE.Group(),bodyMat=mat(type==='lc60'?0x315e50:type==='pickup'?0x9a9b91:0xc39b51,.34,.22),roofMat=mat(0x172321,.3,.28);
  g.userData.bodyMat=bodyMat;g.userData.roofMat=roofMat;g.userData.stripes=[];
 
- const long=type==='lc60'?4.65:4.05, cabinZ=type==='pickup'?-0.55:-.25;
+ const long=type==='lc60'?4.65:type==='pickup'?5.05:4.05, cabinZ=type==='pickup'?.34:-.25;
  box(g,2.18,.68,long,0,1.02,0,bodyMat);
  box(g,2.14,.28,1.35,0,1.48,long*.32,bodyMat);
  box(g,2.12,.24,.72,0,1.34,-long*.43,bodyMat);
  if(type==='pickup'){
-   box(g,2.05,.18,1.55,0,1.35,-1.38,black);
-   for(const x of [-.98,.98])box(g,.12,.65,1.5,x,1.62,-1.38,bodyMat);
-   box(g,2.0,.13,1.5,0,1.96,-1.38,bodyMat);
- } else {
+   // Detailed single-cab Land Cruiser 70 pickup, built as a real 3D vehicle.
+   box(g,2.08,.12,1.78,0,1.39,-1.58,black);
+   box(g,2.02,.58,1.78,0,1.69,-1.58,bodyMat);
+   for(const x of [-1.02,1.02]){
+    box(g,.12,.62,1.82,x,1.78,-1.58,bodyMat);
+    box(g,.10,.08,1.82,x,2.12,-1.58,chrome);
+   }
+   box(g,2.08,.62,.14,0,1.78,-2.48,bodyMat);
+   const cabLen=1.82;
+   box(g,2.02,1.02,cabLen,0,1.91,cabinZ,bodyMat);
+   box(g,1.88,.78,.06,0,1.96,cabinZ+cabLen/2+.035,glass);
+   box(g,1.88,.72,.06,0,1.94,cabinZ-cabLen/2-.035,glass);
+   for(const x of [-1.025,1.025]){
+    box(g,.055,.70,cabLen*.72,x,1.94,cabinZ,glass);
+    box(g,.10,.10,cabLen*.78,x*1.01,2.48,cabinZ,black);
+    box(g,.10,.18,.34,x*1.08,1.82,cabinZ+.38,black);
+    box(g,.22,.13,.32,x*1.18,1.92,cabinZ+.40,chrome);
+    box(g,.12,.13,2.55,x*1.14,.57,-.05,black);
+   }
+   const roof=box(g,2.12,.16,cabLen+.12,0,2.49,cabinZ,roofMat);g.userData.roof=roof;
+   box(g,2.08,.16,1.12,0,1.43,1.72,bodyMat);
+   for(const x of [-.78,.78])box(g,.07,.72,.07,x,2.35,-.67,chrome);
+   box(g,1.62,.07,.07,0,2.70,-.67,chrome);
+ else {
    const cabLen=type==='lc60'?2.35:1.95;
    box(g,2.02,1.02,cabLen,0,1.91,cabinZ,bodyMat);
    box(g,1.9,.78,.055,0,1.95,cabinZ+cabLen/2+.035,glass);
@@ -307,13 +339,13 @@ function makeVehicle(type){
    const lens=new THREE.Mesh(new THREE.CircleGeometry(.205,32),new THREE.MeshStandardMaterial({color:0xfff4cf,emissive:0xffe6a3,emissiveIntensity:1.6,roughness:.18}));lens.position.set(x,1.25,long/2+.193);g.add(lens);g.userData.headlights.push(lens);
    const lamp=new THREE.SpotLight(0xffedc2,0,52,Math.PI/7,.38,1.35);lamp.position.set(x,1.28,long/2+.2);lamp.rotation.y=Math.PI;lamp.target.position.set(x*.9,.4,long/2+24);g.add(lamp);g.add(lamp.target);g.userData.beams.push(lamp);
    box(g,.34,.12,.16,x,.82,long/2+.12,chrome);
-   const tailMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const tail=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,.12),tailMat);tail.position.set(x*.95,1.18,-long/2-.08);g.add(tail);(g.userData.tailLamps||(g.userData.tailLamps=[])).push(tailMat);const tailGlow=new THREE.PointLight(0xff2118,.65,5,2);tailGlow.position.set(x*.95,1.18,-long/2-.22);g.add(tailGlow);(g.userData.tailLights||(g.userData.tailLights=[])).push(tailGlow);
+   addRearLampSet(g,x*.95,1.18,-long/2-.045);
  }
  box(g,2.42,.19,.24,0,.62,long/2+.16,black);
  box(g,2.42,.19,.24,0,.62,-long/2-.14,black);
  // wheel arches, chunky tyres and alloy hubs
  wheels=[];
- const axle=type==='lc60'?1.52:1.35;
+ const axle=type==='lc60'||type==='pickup'?1.52:1.35;
  for(const x of [-1.12,1.12])for(const z of [-axle,axle]){
    const arch=new THREE.Mesh(new THREE.TorusGeometry(.59,.105,8,24,Math.PI),black);arch.rotation.z=Math.PI;arch.position.set(x, .76,z);g.add(arch);
    const steerPivot=new THREE.Group();steerPivot.position.set(x,.68,z);
@@ -385,7 +417,8 @@ function loadFJ40Model(){
   }
   root.userData.headlights=headlamps;
   root.userData.tailLamps=[];root.userData.tailLights=[];
-  for(const x of [-.82,.82]){const lampMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const lens=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.10),lampMat);lens.position.set(x,1.08,-2.02);root.add(lens);root.userData.tailLamps.push(lampMat);const glow=new THREE.PointLight(0xff2118,.65,5,2);glow.position.set(x,1.08,-2.18);root.add(glow);root.userData.tailLights.push(glow)}
+  // FJ40 rear corner lamp clusters: red stop/tail, amber indicator and white reverse lens.
+  for(const x of [-.82,.82])addRearLampSet(root,x,1.08,-2.035);
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
