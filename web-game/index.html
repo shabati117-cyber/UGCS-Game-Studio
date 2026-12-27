@@ -307,7 +307,7 @@ function makeVehicle(type){
    const lens=new THREE.Mesh(new THREE.CircleGeometry(.205,32),new THREE.MeshStandardMaterial({color:0xfff4cf,emissive:0xffe6a3,emissiveIntensity:1.6,roughness:.18}));lens.position.set(x,1.25,long/2+.193);g.add(lens);g.userData.headlights.push(lens);
    const lamp=new THREE.SpotLight(0xffedc2,0,52,Math.PI/7,.38,1.35);lamp.position.set(x,1.28,long/2+.2);lamp.rotation.y=Math.PI;lamp.target.position.set(x*.9,.4,long/2+24);g.add(lamp);g.add(lamp.target);g.userData.beams.push(lamp);
    box(g,.34,.12,.16,x,.82,long/2+.12,chrome);
-   const tail=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,.12),new THREE.MeshStandardMaterial({color:0x9f1712,emissive:0x9f1008,emissiveIntensity:.75}));tail.position.set(x*.95,1.18,-long/2-.08);g.add(tail);
+   const tailMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const tail=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,.12),tailMat);tail.position.set(x*.95,1.18,-long/2-.08);g.add(tail);(g.userData.tailLamps||(g.userData.tailLamps=[])).push(tailMat);const tailGlow=new THREE.PointLight(0xff2118,.65,5,2);tailGlow.position.set(x*.95,1.18,-long/2-.22);g.add(tailGlow);(g.userData.tailLights||(g.userData.tailLights=[])).push(tailGlow);
  }
  box(g,2.42,.19,.24,0,.62,long/2+.16,black);
  box(g,2.42,.19,.24,0,.62,-long/2-.14,black);
@@ -327,18 +327,19 @@ function makeVehicle(type){
  }else{
    box(g,.08,.75,.08,-.95,1.78,-1.4,chrome);box(g,.08,.75,.08,.95,1.78,-1.4,chrome);
  }
- // Driver cockpit: dashboard, instrument binnacle and steering wheel.
- box(g,2.0,.30,.48,0,1.30,.62,mat(0x202725,.72,.18));
- box(g,1.92,.08,.12,0,1.49,.62,mat(0x5c625b,.5,.25));
- box(g,.62,.22,.07,-.52,1.53,.39,mat(0x101817,.35,.15));
- for(let k=0;k<3;k++){const dial=new THREE.Mesh(new THREE.CircleGeometry(.075,20),new THREE.MeshBasicMaterial({color:k===1?0x9fbd9a:0xd9d3b9}));dial.position.set(-.70+k*.18,1.54,.345);g.add(dial)}
- const steeringWheel=new THREE.Group();steeringWheel.position.set(-.60,1.53,.20);g.add(steeringWheel);
+ // Interior-only dashboard and steering wheel; never render these parts in exterior view.
+ const cockpit=new THREE.Group();
+ box(cockpit,2.0,.30,.48,0,1.30,.62,mat(0x202725,.72,.18));
+ box(cockpit,1.92,.08,.12,0,1.49,.62,mat(0x5c625b,.5,.25));
+ box(cockpit,.62,.22,.07,-.52,1.53,.39,mat(0x101817,.35,.15));
+ for(let k=0;k<3;k++){const dial=new THREE.Mesh(new THREE.CircleGeometry(.075,20),new THREE.MeshBasicMaterial({color:k===1?0x9fbd9a:0xd9d3b9}));dial.position.set(-.70+k*.18,1.54,.345);cockpit.add(dial)}
+ const steeringWheel=new THREE.Group();steeringWheel.position.set(-.60,1.53,.20);cockpit.add(steeringWheel);
  steeringWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),black));
  steeringWheel.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),chrome));
  steeringWheel.add(new THREE.Mesh(new THREE.BoxGeometry(.38,.045,.045),chrome));
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),gold);hub.rotation.x=Math.PI/2;steeringWheel.add(hub);
- g.userData.steeringWheel=steeringWheel;
- box(g,.18,.18,.24,-.60,1.28,.34,black);box(g,.28,.10,.20,.48,1.42,.34,black);
+ box(cockpit,.18,.18,.24,-.60,1.28,.34,black);box(cockpit,.28,.10,.20,.48,1.42,.34,black);
+ cockpit.visible=false;g.add(cockpit);g.userData.cockpit=cockpit;g.userData.steeringWheel=steeringWheel;
  return g;
 }
 car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPointAt(.015));car.position.y=curve.getPointAt(.015).y+.04;
@@ -382,6 +383,8 @@ function loadFJ40Model(){
    lamp.position.set(x,.95,2.0);lamp.target.position.set(x,.45,23);root.add(lamp,lamp.target);root.userData.beams.push(lamp);
   }
   root.userData.headlights=headlamps;
+  root.userData.tailLamps=[];root.userData.tailLights=[];
+  for(const x of [-.82,.82){const lampMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const lens=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.10),lampMat);lens.position.set(x,1.08,-2.02);root.add(lens);root.userData.tailLamps.push(lampMat);const glow=new THREE.PointLight(0xff2118,.65,5,2);glow.position.set(x,1.08,-2.18);root.add(glow);root.userData.tailLights.push(glow)}
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
@@ -461,7 +464,8 @@ const speedEl=document.querySelector('#speed');
 const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
 document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
 document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
-document.querySelector('#lights').onclick=()=>{lightsOn=!lightsOn;document.querySelector('#lights').textContent=lightsOn?'الأنوار: ON':'الأنوار: OFF';car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);car.userData.headlights?.forEach(l=>l.material.emissiveIntensity=lightsOn?1.6:.12)};
+document.querySelector('#lights').onclick=()=>{lightsOn=!lightsOn;document.querySelector('#lights').textContent=lightsOn?'الأنوار: ON':'الأنوار: OFF';car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
+car.userData.tailLamps?.forEach(m=>{m.emissiveIntensity=brake?2.8:.9});car.userData.tailLights?.forEach(l=>{l.intensity=brake?1.8:.65});car.userData.headlights?.forEach(l=>l.material.emissiveIntensity=lightsOn?1.6:.12)};
 document.querySelector('#garage').addEventListener('change',e=>{const old=car;const pos=old.position.clone();const rot=old.rotation.clone();scene.remove(old);car=makeVehicle(e.target.value);car.position.copy(pos);car.rotation.copy(rot);scene.add(car);syncCustomizer()});
 const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');
 const radioStatus=document.querySelector('#radioStatus'),stationSelect=document.querySelector('#radioStation'),playButton=document.querySelector('#play');
