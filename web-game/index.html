@@ -385,11 +385,22 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
-  // The source GLB is exported with the vehicle's long axis on Y and its roof axis on Z.
-  // Convert it to Three.js Y-up / Z-forward before measuring or positioning it.
-  model.rotation.x=Math.PI/2;
-  model.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  // Determine which side of the source model is the road-facing underside by locating its wheel nodes.
+  // This avoids guessing the sign of the source GLB's axis conversion.
+  const wheelPivots=new Set();
+  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent)});
+  let chosenBounds=null,bestUprightScore=-Infinity,chosenSign=Math.PI/2;
+  for(const sign of [Math.PI/2,-Math.PI/2]){
+   model.rotation.set(sign,0,0);model.updateMatrixWorld(true);
+   const candidateBounds=new THREE.Box3().setFromObject(model);
+   const wheelYs=[...wheelPivots].map(p=>{const q=new THREE.Vector3();p.getWorldPosition(q);return q.y});
+   const bodyMid=candidateBounds.getCenter(new THREE.Vector3()).y;
+   const wheelMid=wheelYs.length?wheelYs.reduce((a,b)=>a+b,0)/wheelYs.length:candidateBounds.min.y;
+   const score=bodyMid-wheelMid;
+   if(score>bestUprightScore){bestUprightScore=score;chosenSign=sign;chosenBounds=candidateBounds;}
+  }
+  model.rotation.set(chosenSign,0,0);model.updateMatrixWorld(true);
+  const bounds=chosenBounds||new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=4.05/size.z;
   model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
@@ -435,8 +446,6 @@ function loadFJ40Model(){
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
-  const wheelPivots=new Set();
-  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent)});
   root.updateMatrixWorld(true);
   for(const pivot of wheelPivots){
    const worldPos=new THREE.Vector3();pivot.getWorldPosition(worldPos);const localPos=root.worldToLocal(worldPos.clone());
