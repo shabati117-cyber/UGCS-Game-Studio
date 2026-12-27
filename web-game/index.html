@@ -164,7 +164,7 @@ function villageLane(endX,endZ,side=1,width=2.35){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
  const lane=new THREE.Mesh(geo,ruralRoadMat);lane.receiveShadow=true;scene.add(lane);
  // Soft tire-worn strips make the narrow access lanes feel used, not paved.
- for(const offset of [-.68,.68]){const points=[];for(let i=0;i<=28;i++){const q=path.getPointAt(i/28),tan=path.getTangentAt(i/28).normalize(),normal=new THREE.Vector3(tan.z,0,-tan.x).normalize();points.push(new THREE.Vector3(q.x+normal.x*offset,q.y+.045,q.z+normal.z*offset))}const worn=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),56,.045,5,false),rutMat);scene.add(worn)}
+ // Keep village access tracks as flat dirt geometry; remove raised tube-like wheel marks.
 }
 villageLane(-47,-31,-1,2.25);
 villageLane(-72,-18,-1,1.9);
