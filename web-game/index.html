@@ -21,10 +21,19 @@
 .pedal.gas{height:124px;background:linear-gradient(145deg,#28605c,#102b2c)}
 .pedal.down{filter:brightness(1.45);transform:translateY(3px)}
 #garage{position:fixed;top:66px;right:12px;z-index:3;background:#092326df;border:1px solid #d6b66b;border-radius:13px;color:white;padding:8px 12px;font-size:13px}
-#customizer{position:fixed;top:112px;right:12px;z-index:3;background:#092326df;border:1px solid #d6b66b;border-radius:12px;padding:7px 9px;color:white;font-size:11px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;max-width:48vw}\n#customizer input[type=color]{width:30px;height:26px;border:0;padding:0;background:transparent}\n#customizer label{display:flex;align-items:center;gap:4px}\n#radio{position:fixed;top:66px;left:12px;z-index:3;background:#092326eF;border:1px solid #d6b66b;border-radius:13px;padding:8px;color:white;max-width:48vw}
-#radio button,#radio label{background:#245457;color:white;border:1px solid #c9b276;border-radius:8px;padding:6px;font-size:12px}
-#track{display:block;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:5px}
+#customizer{position:fixed;top:112px;right:12px;z-index:3;background:#092326df;border:1px solid #d6b66b;border-radius:12px;padding:7px 9px;color:white;font-size:11px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;max-width:48vw}\n#customizer input[type=color]{width:30px;height:26px;border:0;padding:0;background:transparent}\n#customizer label{display:flex;align-items:center;gap:4px}\n#radio{position:fixed;top:66px;left:12px;z-index:6;background:#092326ef;border:1px solid #d6b66b;border-radius:13px;padding:9px;color:white;width:min(310px,48vw);box-shadow:0 6px 20px #0006}
+#radio .radio-title{font-weight:900;color:#f1cf7a;margin-bottom:7px}
+#radio .radio-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#radio button,#radio label,#radio select{background:#245457;color:white;border:1px solid #c9b276;border-radius:8px;padding:7px;font-size:12px}
+#radio button:active{background:#a77b35}
+#radio select{max-width:100%;min-width:0;flex:1}
+#radio .radio-volume{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px}
+#radio input[type=range]{width:100%;accent-color:#d6b66b}
+#track{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;margin-top:7px;color:#f3e6c4}
+#radioStatus{font-size:10px;color:#b9c9c5;margin-top:4px}
 #musicFiles{display:none}
+@media(max-width:390px){#radio{width:calc(100vw - 24px);max-width:calc(100vw - 24px);top:66px;left:12px;padding:7px}#radio button,#radio label,#radio select{padding:6px;font-size:11px}#radio .radio-volume{margin-top:4px}}
+@media(min-width:800px){#radio{width:330px;max-width:330px}}
 @media(max-width:390px){.pedal{width:58px;height:102px}.pedal.gas{height:114px}.ctrl{min-width:50px;width:50px;height:54px}.group{gap:5px}}
 @media(min-width:800px){.pedal{width:78px;height:128px}.pedal.gas{height:142px}#controls{left:5%;right:5%;bottom:22px}}
 #help{position:fixed;bottom:112px;right:16px;font-size:11px;color:#fff;background:#092326a8;border-radius:10px;padding:7px 10px}
@@ -68,7 +77,14 @@
 <div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
 <select id="garage" aria-label="اختيار السيارة"><option value="lc40">لاندكروزر 40</option><option value="lc60">لاندكروزر 60</option><option value="pickup">بيك أب 70</option></select>
 <div id="customizer"><label>الهيكل <input id="bodyColor" type="color" value="#c39b51"></label><label id="roofChoice">السقف <input id="roofColor" type="color" value="#172321"></label><label id="stripeChoice"><input id="stripeToggle" type="checkbox" checked> الخط الجانبي</label></div>
-<div id="radio"><div style="font-weight:800;margin-bottom:5px">📻 إذاعة السيارة</div><button id="play">▶ تشغيل</button> <button id="next">التالي</button> <label for="musicFiles">إضافة ملفات</label><input id="musicFiles" type="file" accept="audio/*" multiple><span id="track">إذاعة خاصة — أضف ملفاتك الصوتية من جهازك</span><audio id="audio"></audio></div>
+<div id="radio">
+ <div class="radio-title">📻 راديو السيارة</div>
+ <div class="radio-row"><select id="radioStation" aria-label="اختيار المحطة"><option value="special">إذاعة خاصة · زامل الصف واحد</option><option value="library">مكتبة الموسيقى</option></select><button id="radioAdd" type="button">＋ إضافة</button></div>
+ <div class="radio-row" style="margin-top:6px"><button id="radioPrev" type="button">⏮ السابق</button><button id="play" type="button">▶ تشغيل</button><button id="next" type="button">التالي ⏭</button></div>
+ <div class="radio-volume"><span>الصوت</span><input id="radioVolume" type="range" min="0" max="1" step="0.05" value="0.75"><span id="radioVolumeValue">75%</span></div>
+ <span id="track">إذاعة خاصة — زامل الصف واحد - عيسى الليث 1448هـ</span><div id="radioStatus">لم تُضف الملفات الصوتية إلى نسخة اللعبة بعد.</div>
+ <input id="musicFiles" type="file" accept="audio/*" multiple><audio id="audio" preload="none"></audio>
+</div>
 <div id="walkMode"><button id="runToggle" type="button">ركض: متوقف</button><button id="walkHelp" type="button">استخدم البنزين للمشي</button></div>
 <div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="N" selected>N · محايد</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="R">R · خلفي</option></select><button id="clutch" type="button" class="ctrl small">كلتش</button><button id="exitCar">نزول من السيارة</button></div>
 <div id="controls">
@@ -378,12 +394,35 @@ document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const 
 document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
 document.querySelector('#lights').onclick=()=>{lightsOn=!lightsOn;document.querySelector('#lights').textContent=lightsOn?'الأنوار: ON':'الأنوار: OFF';car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);car.userData.headlights?.forEach(l=>l.material.emissiveIntensity=lightsOn?1.6:.12)};
 document.querySelector('#garage').addEventListener('change',e=>{const old=car;const pos=old.position.clone();const rot=old.rotation.clone();scene.remove(old);car=makeVehicle(e.target.value);car.position.copy(pos);car.rotation.copy(rot);scene.add(car);syncCustomizer()});
-const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');let playlist=[],trackIndex=0;
-filesInput.addEventListener('change',()=>{playlist=Array.from(filesInput.files||[]);trackIndex=0;loadTrack()});
-function loadTrack(){if(!playlist.length){trackLabel.textContent='إذاعة خاصة — أضف ملفاتك الصوتية من جهازك';return}const file=playlist[trackIndex];audio.src=URL.createObjectURL(file);trackLabel.textContent=file.name;audio.play().catch(()=>{});document.querySelector('#play').textContent='Ⅱ إيقاف'}
-document.querySelector('#play').onclick=()=>{if(!playlist.length){filesInput.click();return}if(audio.paused){audio.play();document.querySelector('#play').textContent='Ⅱ إيقاف'}else{audio.pause();document.querySelector('#play').textContent='▶ تشغيل'}};
-document.querySelector('#next').onclick=()=>{if(playlist.length){trackIndex=(trackIndex+1)%playlist.length;loadTrack()}};
-audio.addEventListener('ended',()=>{if(playlist.length){trackIndex=(trackIndex+1)%playlist.length;loadTrack()}});
+const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');
+const radioStatus=document.querySelector('#radioStatus'),stationSelect=document.querySelector('#radioStation'),playButton=document.querySelector('#play');
+const stationQueues={special:[],library:[]};let activeStation='special',playlist=stationQueues[activeStation],trackIndex=0,currentObjectUrl=null;
+function stationTitle(){return activeStation==='special'?'إذاعة خاصة — زامل الصف واحد - عيسى الليث 1448هـ':'مكتبة الموسيقى'}
+function refreshRadio(){
+ playlist=stationQueues[activeStation];playButton.textContent=audio.paused?'▶ تشغيل':'Ⅱ إيقاف';
+ if(!playlist.length){trackLabel.textContent=stationTitle();radioStatus.textContent=activeStation==='special'?'أضف ملف الزامل الأصلي كاملًا إلى هذه المحطة.':'أضف ملفات الموسيقى من جهازك.';return}
+ trackIndex=Math.min(trackIndex,playlist.length-1);trackLabel.textContent=playlist[trackIndex].name;
+ radioStatus.textContent='المحطة: '+(activeStation==='special'?'إذاعة خاصة':'مكتبة الموسيقى')+' · '+(trackIndex+1)+' / '+playlist.length;
+}
+function loadTrack(autoplay=true){
+ playlist=stationQueues[activeStation];if(!playlist.length){refreshRadio();return}
+ trackIndex=(trackIndex+playlist.length)%playlist.length;
+ if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl);
+ currentObjectUrl=URL.createObjectURL(playlist[trackIndex]);audio.src=currentObjectUrl;trackLabel.textContent=playlist[trackIndex].name;
+ radioStatus.textContent='المحطة: '+(activeStation==='special'?'إذاعة خاصة':'مكتبة الموسيقى')+' · '+(trackIndex+1)+' / '+playlist.length;
+ if(autoplay)audio.play().then(()=>playButton.textContent='Ⅱ إيقاف').catch(()=>{playButton.textContent='▶ تشغيل';radioStatus.textContent='اضغط تشغيل لبدء المقطع.'});
+}
+document.querySelector('#radioAdd').onclick=()=>filesInput.click();
+filesInput.addEventListener('change',()=>{const added=Array.from(filesInput.files||[]);if(!added.length)return;stationQueues[activeStation].push(...added);trackIndex=stationQueues[activeStation].length-added.length;loadTrack(true);filesInput.value=''});
+stationSelect.addEventListener('change',()=>{audio.pause();audio.removeAttribute('src');audio.load();if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=null}activeStation=stationSelect.value;trackIndex=0;refreshRadio()});
+playButton.onclick=()=>{if(!stationQueues[activeStation].length){filesInput.click();return}if(audio.paused){audio.play().then(()=>playButton.textContent='Ⅱ إيقاف').catch(()=>{});}else{audio.pause();playButton.textContent='▶ تشغيل'}};
+document.querySelector('#next').onclick=()=>{if(playlist.length)loadTrack(true);};
+document.querySelector('#radioPrev').onclick=()=>{if(playlist.length){trackIndex=(trackIndex-1+playlist.length)%playlist.length;loadTrack(true)}};
+audio.addEventListener('ended',()=>{if(playlist.length){trackIndex=(trackIndex+1)%playlist.length;loadTrack(true)}});
+audio.addEventListener('play',()=>playButton.textContent='Ⅱ إيقاف');audio.addEventListener('pause',()=>playButton.textContent='▶ تشغيل');
+const volumeSlider=document.querySelector('#radioVolume'),volumeValue=document.querySelector('#radioVolumeValue');audio.volume=Number(volumeSlider.value);
+volumeSlider.addEventListener('input',()=>{audio.volume=Number(volumeSlider.value);volumeValue.textContent=Math.round(audio.volume*100)+'%'});
+refreshRadio();
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
