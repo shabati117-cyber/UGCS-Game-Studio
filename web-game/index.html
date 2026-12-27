@@ -130,6 +130,27 @@ const shoulderMat=mat(0x76664f,1);
 for(const side of [-1,1]){const shoulderPts=[];for(let i=0;i<=100;i++){const u=i/100,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();shoulderPts.push(new THREE.Vector3(p.x+n.x*side*(4.1+Math.sin(u*21)*.25),p.y+.012,p.z+n.z*side*(4.1+Math.sin(u*21)*.25)))}const shoulderCurve=new THREE.CatmullRomCurve3(shoulderPts);scene.add(new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve,160,.17,5,false),shoulderMat))}
 const gravelGeo=new THREE.DodecahedronGeometry(1,0),gravelMat=mat(0x8d8576,1),gravel=new THREE.InstancedMesh(gravelGeo,gravelMat,420),gravelDummy=new THREE.Object3D();
 for(let i=0;i<420;i++){const u=.015+Math.random()*.97,p=curve.getPointAt(u),t=curve.getTangentAt(u),n=new THREE.Vector3(t.z,0,-t.x).normalize(),offset=(Math.random()-.5)*9.2;gravelDummy.position.set(p.x+n.x*offset,p.y+.08+Math.random()*.08,p.z+n.z*offset);const size=.035+Math.random()*.13;gravelDummy.scale.set(size*(.8+Math.random()),size*.45,size*(.7+Math.random()));gravelDummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);gravelDummy.updateMatrix();gravel.setMatrixAt(i,gravelDummy.matrix)}gravel.instanceMatrix.needsUpdate=true;gravel.receiveShadow=true;scene.add(gravel);
+// Realistic village-road wear: shallow wheel ruts, dusty patches and irregular roadside stones.
+const rutMat=mat(0x66543e,1),rutHighlight=mat(0xa18b69,1);
+for(const side of [-1,1]){
+ const rutPts=[];
+ for(let i=0;i<=90;i++){const u=.025+i/90*.95,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();const wobble=Math.sin(u*31+side)*.13+Math.sin(u*83)*.055;rutPts.push(new THREE.Vector3(p.x+n.x*(side*1.12+wobble),p.y+.075,p.z+n.z*(side*1.12+wobble)))}
+ const rutCurve=new THREE.CatmullRomCurve3(rutPts);
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(rutCurve,180,.075,5,false),rutMat));
+}
+// Dusty, slightly raised pull-off shoulders beside selected bends, like informal village parking spots.
+for(const u of [.16,.34,.57,.79]){
+ const p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize(),side=u<.5?-1:1;
+ const pad=new THREE.Mesh(new THREE.CircleGeometry(4.2,18),mat(0x8c795d,1));
+ pad.rotation.x=-Math.PI/2;pad.scale.set(1.35,.8,1);pad.position.set(p.x+n.x*side*6.4,p.y+.018,p.z+n.z*side*6.4);pad.rotation.z=Math.atan2(t.x,t.z);pad.receiveShadow=true;scene.add(pad);
+}
+// Scattered angular stones along the road margins; the driving lane stays clear.
+const edgeStoneGeo=new THREE.DodecahedronGeometry(1,0),edgeStoneMat=mat(0x777064,1),edgeStones=new THREE.InstancedMesh(edgeStoneGeo,edgeStoneMat,190),edgeStoneDummy=new THREE.Object3D();
+for(let i=0;i<190;i++){
+ const u=.025+Math.random()*.95,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize(),side=Math.random()<.5?-1:1,offset=4.25+Math.random()*2.6;
+ const size=.07+Math.random()*.32;edgeStoneDummy.position.set(p.x+n.x*side*offset,p.y+size*.22,p.z+n.z*side*offset);edgeStoneDummy.scale.set(size*(.8+Math.random()),size*.55,size*(.7+Math.random()));edgeStoneDummy.rotation.set(Math.random()*1.5,Math.random()*Math.PI,Math.random()*1.5);edgeStoneDummy.updateMatrix();edgeStones.setMatrixAt(i,edgeStoneDummy.matrix);
+}
+edgeStones.instanceMatrix.needsUpdate=true;edgeStones.castShadow=true;edgeStones.receiveShadow=true;scene.add(edgeStones);
 // High-visibility navigation line: a continuous golden center guide with a bright core.
 const routeGuideCurve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,p.y+.48,p.z)));
 const routeGuideGlow=new THREE.Mesh(
