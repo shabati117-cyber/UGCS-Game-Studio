@@ -377,7 +377,7 @@ roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.us
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
 let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lightsOn=true,routeT=.015,laneOffset=0;
-let gear='P',onFoot=false,orbitYaw=0,orbitPitch=.28,orbitRadius=8.5;
+let gear='P',onFoot=false,orbitYaw=Math.PI,orbitPitch=.28,orbitRadius=8.5;
 
 
 // A low-poly but fully 3D Yemeni-dressed pedestrian, shown beside the vehicle on exit.
