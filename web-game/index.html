@@ -52,6 +52,31 @@
 #miniMapWrap{position:fixed;top:155px;right:12px;z-index:3;width:128px;padding:6px;background:#092326eF;border:1px solid #d6b66b;border-radius:12px;text-align:center;font-size:10px;color:#f1cf7a}
 #miniMap{width:114px;height:114px;display:block;margin-top:4px;border-radius:7px;background:#304b3b}
 @media(max-width:390px){#worldPanel{top:200px;left:8px;font-size:10px;padding:7px}#miniMapWrap{top:200px;right:8px;width:106px}#miniMap{width:92px;height:92px}}
+
+/* Compact upper HUD */
+#top{top:5px;left:8px;right:8px;gap:5px}
+.pill{padding:4px 8px;border-radius:9px;font-size:10px}
+#speed{font-size:15px}
+#hint{top:auto;bottom:145px;left:8px;padding:5px 8px;font-size:10px;max-width:175px}
+#gearPanel{top:42px;left:8px;padding:4px 6px;gap:4px;font-size:10px;border-radius:9px}
+#gear{max-width:82px;padding:4px;font-size:10px}
+#exitCar{padding:5px 7px;font-size:10px}
+#miniMapWrap{top:42px;right:8px;width:82px;padding:3px;font-size:8px;border-radius:8px}
+#miniMap{width:72px;height:72px;margin-top:2px}
+#worldPanel{top:42px;right:98px;left:auto;max-width:132px;padding:4px 6px;font-size:9px;line-height:1.35;border-radius:8px}
+#worldPanel b{font-size:10px}
+#radio{top:84px;left:8px;width:min(250px,58vw);padding:5px;border-radius:9px}
+#radio .radio-title{font-size:10px;margin-bottom:3px}
+#radio button,#radio label,#radio select{padding:4px 5px;font-size:9px}
+#radio .radio-volume{margin-top:3px;font-size:9px}
+#track{font-size:9px;margin-top:3px}
+#radioStatus{font-size:8px;margin-top:2px}
+#garage{top:84px;right:8px;padding:5px 7px;font-size:10px;border-radius:8px}
+#customizer{top:119px;right:8px;max-width:42vw;padding:4px 5px;font-size:9px;gap:4px;border-radius:8px}
+#customizer input[type=color]{width:22px;height:20px}
+#help{bottom:132px;right:8px;font-size:9px;padding:5px 7px}
+@media(max-width:390px){#gearPanel{top:42px;left:8px;padding:4px;gap:3px;font-size:9px}#gear{max-width:75px;padding:4px}#exitCar{padding:5px;font-size:9px}#worldPanel{top:42px;right:98px;left:auto;font-size:8px;padding:4px;max-width:120px}#miniMapWrap{top:42px;right:8px;width:82px}#miniMap{width:72px;height:72px}#radio{top:84px;left:8px;width:56vw;max-width:230px;padding:4px}#radio button,#radio label,#radio select{padding:4px;font-size:8px}#customizer{top:119px;right:8px;max-width:42vw}#hint{bottom:132px}}
+
 </style>
 </head>
 <body>
@@ -72,7 +97,7 @@
 </script>
 <div id="top"><div class="pill">UGCS · تجربة قيادة ثلاثية الأبعاد</div><div class="pill"><span id="speed">0</span> km/h</div></div>
 <div id="hint">نسخة متصفح تجريبية — ليست تصويرًا نهائيًا للقرية.</div>
-<div id="worldPanel"><b>الهجر بني الطربي</b><div>المهمة: استكشف القرية</div><div id="missionStatus">اتجه إلى مسجد الريدة</div><div id="missionDistance">المسافة: -- م</div></div>
+<div id="worldPanel"><b>الهجر بني الطربي</b><div>المهمة: استكشف القرية</div><div id="missionStatus">تجول حر</div><div id="missionDistance">القيادة حرة</div></div>
 <div id="miniMapWrap"><div>الخريطة المصغّرة</div><canvas id="miniMap" width="180" height="180"></canvas></div>
 <div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
 <select id="garage" aria-label="اختيار السيارة"><option value="lc40">لاندكروزر 40</option><option value="lc60">لاندكروزر 60</option><option value="pickup">بيك أب 70</option></select>
@@ -295,7 +320,7 @@ function makeVehicle(type){
    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.34,28),black);tire.rotation.z=Math.PI/2;tire.castShadow=true;wg.add(tire);
    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.355,20),chrome);rim.rotation.z=Math.PI/2;wg.add(rim);
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.37,16),gold);cap.rotation.z=Math.PI/2;wg.add(cap);
-   g.add(wg);wheels.push(wg);
+   wg.userData.front=z>0;g.add(wg);wheels.push(wg);
  }
  if(type!=='pickup'){
    const spare=new THREE.Mesh(new THREE.TorusGeometry(.46,.14,10,24),black);spare.position.set(0,1.18,-long/2-.17);g.add(spare);
@@ -340,7 +365,7 @@ function loadFJ40Model(){
   sw.add(new THREE.Mesh(new THREE.BoxGeometry(.38,.045,.045),chrome));
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),gold);hub.rotation.x=Math.PI/2;sw.add(hub);
   box(cockpit,.18,.18,.24,-.60,1.28,.34,black);box(cockpit,.28,.10,.20,.48,1.42,.34,black);
-  root.add(cockpit);root.userData.steeringWheel=sw;
+  cockpit.visible=false;root.add(cockpit);root.userData.cockpit=cockpit;root.userData.steeringWheel=sw;
   const bodyFallback=mat(0xc39b51,.38,.18),roofFallback=mat(0x172321,.32,.2);
   root.userData.bodyMat=bodyFallback;root.userData.roofMat=roofFallback;root.userData.stripes=[];
   model.traverse(o=>{
@@ -362,7 +387,7 @@ function loadFJ40Model(){
   wheels=[];
   const wheelPivots=new Set();
   model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent)});
-  wheels.push(...wheelPivots);
+  for(const pivot of wheelPivots){pivot.userData.front=pivot.position.z>0;wheels.push(pivot)}
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
@@ -377,7 +402,7 @@ roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.us
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
 let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lightsOn=true,routeT=.015,laneOffset=0;
-let gear='P',onFoot=false,orbitYaw=Math.PI,orbitPitch=.28,orbitRadius=8.5;
+let gear='P',onFoot=false,orbitYaw=Math.PI,orbitPitch=.24,orbitRadius=12.5;
 
 
 // A low-poly but fully 3D Yemeni-dressed pedestrian, shown beside the vehicle on exit.
@@ -504,7 +529,8 @@ car.position.y=routeDistance<4.4?routePoint.y+.01:.02;
 car.rotation.y=yaw;
 if(!onFoot){const personSide=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=.03;pedestrian.rotation.y=yaw+Math.PI/2;}
 else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running ? 0.72 : 0.42):0)});}
-wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
+wheels.forEach(w=>{w.rotation.x-=speed*dt*driveDirection/.57;if(w.userData.front)w.rotation.y=steer*.48});
+if(car.userData.cockpit)car.userData.cockpit.visible=inside;
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
