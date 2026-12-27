@@ -368,7 +368,21 @@ audio.addEventListener('ended',()=>{if(playlist.length){trackIndex=(trackIndex+1
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
-const clock=new THREE.Clock();let yaw=0;
+const clock=new THREE.Clock();
+let yaw=Math.atan2(curve.getTangentAt(routeT).x,curve.getTangentAt(routeT).z);
+car.rotation.y=yaw;
+// Track the nearest road station for terrain height and the navigation marker only.
+// The vehicle itself remains fully free to steer away from the road.
+function updateNearestRouteStation(){
+ let bestT=routeT,bestD=Infinity;
+ const lo=Math.max(0,routeT-.16),hi=Math.min(1,routeT+.16);
+ for(let i=0;i<=120;i++){
+  const t=lo+(hi-lo)*i/120,p=curve.getPointAt(t);
+  const dx=p.x-car.position.x,dz=p.z-car.position.z,d=dx*dx+dz*dz;
+  if(d<bestD){bestD=d;bestT=t;}
+ }
+ routeT=bestT;
+}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 const driving=(gear==='1'||gear==='2'||gear==='3'||gear==='4'||gear==='5'||gear==='R')&&!onFoot;
 const driveDirection=gear==='R'?-1:1,gearMax=({1:7,2:13,3:20,4:28,5:36})[gear]||5;
@@ -376,7 +390,7 @@ if(driving&&!clutchPressed&&gas)speed=Math.min(gearMax,speed+(gear==='R'?4:gearM
 else speed=Math.max(0,speed-(brake?18:clutchPressed||gear==='N'?10:2.6)*dt);
 if(onFoot)speed=0;
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
-const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
+updateNearestRouteStation();\nconst routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
 if(driving){yaw+=steer*(.35+Math.min(speed,18)*.035)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
 car.position.y=routePoint.y+.04;
 const guideT=THREE.MathUtils.clamp(routeT+.08,.015,.985),guidePoint=curve.getPointAt(guideT);
