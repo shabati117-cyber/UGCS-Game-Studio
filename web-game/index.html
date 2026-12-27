@@ -397,6 +397,9 @@ document.querySelector('#garage').addEventListener('change',e=>{const old=car;co
 const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');
 const radioStatus=document.querySelector('#radioStatus'),stationSelect=document.querySelector('#radioStation'),playButton=document.querySelector('#play');
 const stationQueues={special:[],library:[]};let activeStation='special',playlist=stationQueues[activeStation],trackIndex=0,currentObjectUrl=null;
+const radioDBPromise=new Promise(resolve=>{if(!('indexedDB' in window)){resolve(null);return}const req=indexedDB.open('UGCSRadioLibrary',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('tracks'))req.result.createObjectStore('tracks',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)});
+function saveRadioTrack(station,file,index){return radioDBPromise.then(db=>new Promise(resolve=>{if(!db){resolve(false);return}const tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').put({id:station+'-'+Date.now()+'-'+index+'-'+file.name,station,name:file.name,type:file.type||'audio/mpeg',blob:file});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false)}))}
+function restoreRadioTracks(){return radioDBPromise.then(db=>new Promise(resolve=>{if(!db){resolve();return}const req=db.transaction('tracks','readonly').objectStore('tracks').getAll();req.onsuccess=()=>{for(const item of req.result||[]){if(!stationQueues[item.station])continue;try{stationQueues[item.station].push(new File([item.blob],item.name,{type:item.type||'audio/mpeg'}))}catch(e){}}resolve()};req.onerror=()=>resolve()}))}
 function stationTitle(){return activeStation==='special'?'إذاعة خاصة — زامل الصف واحد - عيسى الليث 1448هـ':'مكتبة الموسيقى'}
 function refreshRadio(){
  playlist=stationQueues[activeStation];playButton.textContent=audio.paused?'▶ تشغيل':'Ⅱ إيقاف';
@@ -413,7 +416,7 @@ function loadTrack(autoplay=true){
  if(autoplay)audio.play().then(()=>playButton.textContent='Ⅱ إيقاف').catch(()=>{playButton.textContent='▶ تشغيل';radioStatus.textContent='اضغط تشغيل لبدء المقطع.'});
 }
 document.querySelector('#radioAdd').onclick=()=>filesInput.click();
-filesInput.addEventListener('change',()=>{const added=Array.from(filesInput.files||[]);if(!added.length)return;stationQueues[activeStation].push(...added);trackIndex=stationQueues[activeStation].length-added.length;loadTrack(true);filesInput.value=''});
+filesInput.addEventListener('change',async()=>{const added=Array.from(filesInput.files||[]);if(!added.length)return;const station=activeStation;const start=stationQueues[station].length;stationQueues[station].push(...added);trackIndex=start;radioStatus.textContent='جارٍ حفظ المقاطع على هذا الجهاز…';await Promise.all(added.map((file,i)=>saveRadioTrack(station,file,i)));loadTrack(true);filesInput.value=''});
 stationSelect.addEventListener('change',()=>{audio.pause();audio.removeAttribute('src');audio.load();if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=null}activeStation=stationSelect.value;trackIndex=0;refreshRadio()});
 playButton.onclick=()=>{if(!stationQueues[activeStation].length){filesInput.click();return}if(audio.paused){audio.play().then(()=>playButton.textContent='Ⅱ إيقاف').catch(()=>{});}else{audio.pause();playButton.textContent='▶ تشغيل'}};
 document.querySelector('#next').onclick=()=>{if(playlist.length)loadTrack(true);};
@@ -422,7 +425,7 @@ audio.addEventListener('ended',()=>{if(playlist.length){trackIndex=(trackIndex+1
 audio.addEventListener('play',()=>playButton.textContent='Ⅱ إيقاف');audio.addEventListener('pause',()=>playButton.textContent='▶ تشغيل');
 const volumeSlider=document.querySelector('#radioVolume'),volumeValue=document.querySelector('#radioVolumeValue');audio.volume=Number(volumeSlider.value);
 volumeSlider.addEventListener('input',()=>{audio.volume=Number(volumeSlider.value);volumeValue.textContent=Math.round(audio.volume*100)+'%'});
-refreshRadio();
+restoreRadioTracks().then(refreshRadio);
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
