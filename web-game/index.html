@@ -86,7 +86,7 @@
  <input id="musicFiles" type="file" accept="audio/*" multiple><audio id="audio" preload="none"></audio>
 </div>
 <div id="walkMode"><button id="runToggle" type="button">ركض: متوقف</button><button id="walkHelp" type="button">استخدم البنزين للمشي</button></div>
-<div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="N" selected>N · محايد</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="R">R · خلفي</option></select><button id="clutch" type="button" class="ctrl small">كلتش</button><button id="exitCar">نزول من السيارة</button></div>
+<div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="P" selected>P · وقوف</option><option value="R">R · رجوع</option><option value="N">N · محايد</option><option value="D">D · أمام</option></select><button id="exitCar">نزول من السيارة</button></div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button></div>
  <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
@@ -127,17 +127,12 @@ const ruralRoadGeo=new THREE.BufferGeometry();ruralRoadGeo.setAttribute('positio
 const road=new THREE.Mesh(ruralRoadGeo,ruralRoadMat);road.receiveShadow=true;scene.add(road);
 // Natural dirt shoulders without painted highway lines or roadside posts.
 const shoulderMat=mat(0x76664f,1);
-for(const side of [-1,1]){const shoulderPts=[];for(let i=0;i<=100;i++){const u=i/100,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();shoulderPts.push(new THREE.Vector3(p.x+n.x*side*(4.1+Math.sin(u*21)*.25),p.y+.012,p.z+n.z*side*(4.1+Math.sin(u*21)*.25)))}const shoulderCurve=new THREE.CatmullRomCurve3(shoulderPts);scene.add(new THREE.Mesh(new THREE.TubeGeometry(shoulderCurve,160,.17,5,false),shoulderMat))}
+// No raised tubular road-edge rails: the shoulders remain natural dirt.
 const gravelGeo=new THREE.DodecahedronGeometry(1,0),gravelMat=mat(0x8d8576,1),gravel=new THREE.InstancedMesh(gravelGeo,gravelMat,420),gravelDummy=new THREE.Object3D();
 for(let i=0;i<420;i++){const u=.015+Math.random()*.97,p=curve.getPointAt(u),t=curve.getTangentAt(u),n=new THREE.Vector3(t.z,0,-t.x).normalize(),offset=(Math.random()-.5)*9.2;gravelDummy.position.set(p.x+n.x*offset,p.y+.08+Math.random()*.08,p.z+n.z*offset);const size=.035+Math.random()*.13;gravelDummy.scale.set(size*(.8+Math.random()),size*.45,size*(.7+Math.random()));gravelDummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);gravelDummy.updateMatrix();gravel.setMatrixAt(i,gravelDummy.matrix)}gravel.instanceMatrix.needsUpdate=true;gravel.receiveShadow=true;scene.add(gravel);
 // Realistic village-road wear: shallow wheel ruts, dusty patches and irregular roadside stones.
 const rutMat=mat(0x66543e,1),rutHighlight=mat(0xa18b69,1);
-for(const side of [-1,1]){
- const rutPts=[];
- for(let i=0;i<=90;i++){const u=.025+i/90*.95,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();const wobble=Math.sin(u*31+side)*.13+Math.sin(u*83)*.055;rutPts.push(new THREE.Vector3(p.x+n.x*(side*1.12+wobble),p.y+.075,p.z+n.z*(side*1.12+wobble)))}
- const rutCurve=new THREE.CatmullRomCurve3(rutPts);
- scene.add(new THREE.Mesh(new THREE.TubeGeometry(rutCurve,180,.075,5,false),rutMat));
-}
+// Removed raised tubular wheel-rut meshes; no metal-like strips on the driving surface.
 // Dusty, slightly raised pull-off shoulders beside selected bends, like informal village parking spots.
 for(const u of [.16,.34,.57,.79]){
  const p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize(),side=u<.5?-1:1;
@@ -176,32 +171,7 @@ villageLane(-72,-18,-1,1.9);
 villageLane(56,-58,1,2.4);
 villageLane(91,-37,1,2.0);
 villageLane(-112,4,-1,1.8);
-// High-visibility navigation line: a continuous golden center guide with a bright core.
-const routeGuideCurve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,p.y+.48,p.z)));
-const routeGuideGlow=new THREE.Mesh(
- new THREE.TubeGeometry(routeGuideCurve,260,.19,10,false),
- new THREE.MeshBasicMaterial({color:0xffc83d})
-);
-routeGuideGlow.renderOrder=3;scene.add(routeGuideGlow);
-const routeGuideCore=new THREE.Mesh(
- new THREE.TubeGeometry(routeGuideCurve,260,.065,8,false),
- new THREE.MeshBasicMaterial({color:0xffffff})
-);
-routeGuideCore.renderOrder=4;scene.add(routeGuideCore);
-// Small bright direction chevrons placed along the route for easy visibility.
-for(let i=8;i<250;i+=14){
- const u=i/260,p=routeGuideCurve.getPoint(u),t=routeGuideCurve.getTangent(u);
- const arrow=new THREE.Mesh(new THREE.ConeGeometry(.34,.9,3),new THREE.MeshBasicMaterial({color:0xffe36a}));
- arrow.position.copy(p);arrow.position.y+=.08;arrow.rotation.x=Math.PI/2;arrow.rotation.z=Math.atan2(t.x,t.z);
- scene.add(arrow);
-}
-// Moving luminous waypoint stays ahead of the vehicle and follows the route.
-const routeGuideMarker=new THREE.Group();
-const markerBall=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),new THREE.MeshBasicMaterial({color:0xffffff}));
-const markerHalo=new THREE.Mesh(new THREE.TorusGeometry(.62,.075,8,28),new THREE.MeshBasicMaterial({color:0xffc83d}));
-markerHalo.rotation.x=Math.PI/2;routeGuideMarker.add(markerBall,markerHalo);scene.add(routeGuideMarker);
-
-// Natural village street shoulders replace highway-style roadside posts.
+// Navigation is shown on the minimap and destination beacon, not as a misplaced 3D rail.\n// Natural village street shoulders replace highway-style roadside posts.
 // Terraced contours and small agricultural patches
 for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-95+row*28;const terrace=new THREE.Mesh(new THREE.BoxGeometry(27,.35,12),mat((row+j)%2?0x71835a:0x819064));terrace.position.set(x,.45,z);terrace.rotation.y=(j%2-.5)*.08;terrace.receiveShadow=true;scene.add(terrace)}
 // Stone village houses: layered stone walls, flat roofs, arched-looking dark window recesses.
@@ -406,8 +376,8 @@ bodyPicker.addEventListener('input',()=>{if(car.userData.bodyMat.setColor)car.us
 roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.userData.roofMat.setColor(roofPicker.value);else car.userData.roofMat.color.set(roofPicker.value)});
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
-let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.015,laneOffset=0;
-let gear='N',onFoot=false,clutchPressed=false;
+let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lightsOn=true,routeT=.015,laneOffset=0;
+let gear='P',onFoot=false,orbitYaw=0,orbitPitch=.28,orbitRadius=8.5;
 
 
 // A low-poly but fully 3D Yemeni-dressed pedestrian, shown beside the vehicle on exit.
@@ -435,15 +405,13 @@ function createYemeniPedestrian(){
  person.userData.walkLimbs=walkLimbs;return person;
 }
 const pedestrian=createYemeniPedestrian();pedestrian.visible=false;scene.add(pedestrian);
-const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle'),clutchButton=document.querySelector('#clutch');
-clutchButton.addEventListener('pointerdown',e=>{e.preventDefault();clutchPressed=true;clutchButton.classList.add('down')});['pointerup','pointercancel','pointerleave'].forEach(ev=>clutchButton.addEventListener(ev,()=>{clutchPressed=false;clutchButton.classList.remove('down')}));
+const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle');
 let running=false,footYaw=0,walkPhase=0;
 const solidObstacles=[];scene.traverse(o=>{if(o.userData?.solid)solidObstacles.push(o.userData.solid);if(o.userData?.solidEllipse){const e=o.userData.solidEllipse;let roadPasses=false;for(let k=0;k<=100;k++){const p=curve.getPointAt(k/100);if(((p.x-e.x)/e.rx)**2+((p.z-e.z)/e.rz)**2<1.12){roadPasses=true;break}}if(!roadPasses)solidObstacles.push(e)}});
 function blockedAt(x,z,clearance=1){return solidObstacles.some(o=>o.rx?(((x-o.x)/(o.rx+clearance))**2+((z-o.z)/(o.rz+clearance))**2<1):Math.hypot(x-o.x,z-o.z)<o.r+clearance)}
 gearSelect.addEventListener('change',()=>{
- if(!clutchPressed){gearSelect.value=gear;document.querySelector('#hint').textContent='اضغط الكلتش لتغيير التعشيقة.';return}
- if(Math.abs(speed)>.9){gearSelect.value=gear;document.querySelector('#hint').textContent='خفف السرعة واضغط الكلتش قبل تغيير التعشيقة.';return}
- gear=gearSelect.value;gas=false;document.querySelector('#hint').textContent=gear==='N'?'القير محايد':gear==='R'?'تعشيقة الرجوع للخلف':`التعشيقة ${gear}`;
+ if(Math.abs(speed)>.45){gearSelect.value=gear;document.querySelector('#hint').textContent='أوقف السيارة تمامًا قبل تغيير وضع القير.';return}
+ gear=gearSelect.value;gas=false;document.querySelector('#hint').textContent=({P:'القير على الوقوف',R:'القير: رجوع للخلف',N:'القير: محايد',D:'القير: قيادة أمامية'})[gear];
 });
 exitButton.addEventListener('click',()=>{
  if(!onFoot){
@@ -462,7 +430,7 @@ missionBeacon.position.set(37,2,-45);scene.add(missionBeacon);
 function drawMiniMap(){
  const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height;c.clearRect(0,0,w,h);c.fillStyle='#304b3b';c.fillRect(0,0,w,h);
  const mx=x=>w/2+(x-car.position.x)*.58,my=z=>h/2+(z-car.position.z)*.58;
- c.strokeStyle='#d2b58a';c.lineWidth=7;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(mx(p.x),my(p.z)):c.moveTo(mx(p.x),my(p.z)));c.stroke();
+ c.strokeStyle='#d2b58a';c.lineWidth=4;c.setLineDash([8,7]);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(mx(p.x),my(p.z)):c.moveTo(mx(p.x),my(p.z)));c.stroke();c.setLineDash([]);
  c.fillStyle='#e8c66c';c.beginPath();c.arc(mx(37),my(-45),5,0,7);c.fill();
  c.save();c.translate(w/2,h/2);c.rotate(-yaw);c.fillStyle='white';c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.fill();c.restore();
 }
@@ -504,7 +472,7 @@ audio.addEventListener('play',()=>playButton.textContent='Ⅱ إيقاف');audio
 const volumeSlider=document.querySelector('#radioVolume'),volumeValue=document.querySelector('#radioVolumeValue');audio.volume=Number(volumeSlider.value);
 volumeSlider.addEventListener('input',()=>{audio.volume=Number(volumeSlider.value);volumeValue.textContent=Math.round(audio.volume*100)+'%'});
 restoreRadioTracks().then(refreshRadio);
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;lookX+=(e.clientX-lastX)*.004;lookY=THREE.MathUtils.clamp(lookY+(e.clientY-lastY)*.003,-.35,.45);lastX=e.clientX;lastY=e.clientY});
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||inside||onFoot)return;orbitYaw-=(e.clientX-lastX)*.008;orbitPitch=THREE.MathUtils.clamp(orbitPitch+(e.clientY-lastY)*.006,-.12,1.05);lastX=e.clientX;lastY=e.clientY});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(e.key==='ArrowRight'||e.key==='d')right=true;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
 const clock=new THREE.Clock();
@@ -523,21 +491,19 @@ function updateNearestRouteStation(){
  routeT=bestT;
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
-const driving=(gear==='1'||gear==='2'||gear==='3'||gear==='4'||gear==='5'||gear==='R')&&!onFoot;
-const driveDirection=gear==='R'?-1:1,gearMax=({1:7,2:13,3:20,4:28,5:36})[gear]||5;
-if(driving&&!clutchPressed&&gas)speed=Math.min(gearMax,speed+(gear==='R'?4:gearMax*.75)*dt);
-else speed=Math.max(0,speed-(brake?18:clutchPressed||gear==='N'?10:2.6)*dt);
+const driving=(gear==='D'||gear==='R')&&!onFoot&&gear!=='P';
+const driveDirection=gear==='R'?-1:1;
+if(driving&&gas)speed=Math.min(gear==='R'?5.5:34,speed+(gear==='R'?5.5:Math.max(3.2,11-speed*.12))*dt);
+else speed=Math.max(0,speed-(brake?20:gear==='P'?24:gear==='N'?5:1.8)*dt);
 if(onFoot)speed=0;
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
 updateNearestRouteStation();
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
-if(driving){yaw+=steer*(.35+Math.min(speed,18)*.035)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
-car.position.y=routePoint.y+.04;
-const guideT=THREE.MathUtils.clamp(routeT+.08,.015,.985),guidePoint=curve.getPointAt(guideT);
-routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
-routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
+if(driving){yaw+=steer*(.30+Math.min(speed,18)*.032)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
+car.position.y=0.02;
+
 car.rotation.y=yaw;
-if(!onFoot){const personSide=sideVec.clone().multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;}
+if(!onFoot){const personSide=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=.03;pedestrian.rotation.y=yaw+Math.PI/2;}
 else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running ? 0.72 : 0.42):0)});}
 wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
@@ -549,10 +515,10 @@ document.querySelector('#missionStatus').textContent=md<7?'وصلت إلى مس�
 missionBeacon.visible=md>=7;drawMiniMap();
 const cameraYaw=onFoot?footYaw:yaw;const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
 let targetPos,targetLook;
-if(onFoot){targetPos=pedestrian.position.clone().add(new THREE.Vector3(0,3.2,0)).addScaledVector(forward,-5.8);targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.1,0))}
+if(onFoot){targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.05,0));targetPos=targetLook.clone().add(new THREE.Vector3(0,2.7,0)).addScaledVector(forward,-5.2)}
 else if(inside){targetPos=car.position.clone().add(new THREE.Vector3(-.12,1.82,0)).addScaledVector(forward,-.18);targetLook=car.position.clone().add(new THREE.Vector3(0,1.55,0)).addScaledVector(forward,22)}
-else{targetPos=car.position.clone().add(new THREE.Vector3(0,5.5,0)).addScaledVector(forward,-10);targetLook=car.position.clone().add(new THREE.Vector3(0,1,0)).addScaledVector(forward,3)}
-targetPos.x+=lookX*9;targetPos.y+=lookY*9;camera.position.lerp(targetPos,1-Math.pow(.001,dt));camera.lookAt(targetLook);
+else{targetLook=car.position.clone().add(new THREE.Vector3(0,1.05,0));const orbitDir=new THREE.Vector3(Math.sin(orbitYaw)*Math.cos(orbitPitch),Math.sin(orbitPitch),Math.cos(orbitYaw)*Math.cos(orbitPitch));targetPos=targetLook.clone().addScaledVector(orbitDir,orbitRadius)}
+camera.position.lerp(targetPos,1-Math.pow(.00001,dt));camera.lookAt(targetLook);
 renderer.render(scene,camera)}
 animate();document.querySelector('#loading').style.display='none';window.dispatchEvent(new Event('ugcs-ready'));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
