@@ -37,6 +37,12 @@
 #exitCar{background:#a77b35;color:#fff;border:1px solid #f0d28b;border-radius:8px;padding:8px 10px;font-weight:800}
 #exitCar:disabled{opacity:.45}
 @media(max-width:390px){#gearPanel{top:152px;left:8px;gap:4px;padding:5px;font-size:10px}#gear{max-width:100px;padding:6px}#exitCar{padding:7px;font-size:11px}}
+
+#worldPanel{position:fixed;top:155px;left:12px;z-index:3;padding:9px 12px;background:#092326eF;border:1px solid #d6b66b;border-radius:12px;font-size:12px;line-height:1.8;max-width:48vw}
+#worldPanel b{color:#f1cf7a;font-size:14px}
+#miniMapWrap{position:fixed;top:155px;right:12px;z-index:3;width:128px;padding:6px;background:#092326eF;border:1px solid #d6b66b;border-radius:12px;text-align:center;font-size:10px;color:#f1cf7a}
+#miniMap{width:114px;height:114px;display:block;margin-top:4px;border-radius:7px;background:#304b3b}
+@media(max-width:390px){#worldPanel{top:200px;left:8px;font-size:10px;padding:7px}#miniMapWrap{top:200px;right:8px;width:106px}#miniMap{width:92px;height:92px}}
 </style>
 </head>
 <body>
@@ -57,6 +63,8 @@
 </script>
 <div id="top"><div class="pill">UGCS · تجربة قيادة ثلاثية الأبعاد</div><div class="pill"><span id="speed">0</span> km/h</div></div>
 <div id="hint">نسخة متصفح تجريبية — ليست تصويرًا نهائيًا للقرية.</div>
+<div id="worldPanel"><b>الهجر بني الطربي</b><div>المهمة: استكشف القرية</div><div id="missionStatus">اتجه إلى مسجد الريدة</div><div id="missionDistance">المسافة: -- م</div></div>
+<div id="miniMapWrap"><div>الخريطة المصغّرة</div><canvas id="miniMap" width="180" height="180"></canvas></div>
 <div id="help">اسحب الشاشة لتغيير اتجاه النظر</div>
 <select id="garage" aria-label="اختيار السيارة"><option value="lc40">لاندكروزر 40</option><option value="lc60">لاندكروزر 60</option><option value="pickup">بيك أب 70</option></select>
 <div id="customizer"><label>الهيكل <input id="bodyColor" type="color" value="#c39b51"></label><label id="roofChoice">السقف <input id="roofColor" type="color" value="#172321"></label><label id="stripeChoice"><input id="stripeToggle" type="checkbox" checked> الخط الجانبي</label></div>
@@ -353,6 +361,17 @@ exitButton.addEventListener('click',()=>{
  }
 });
 runToggle.addEventListener('click',()=>{running=!running;runToggle.classList.toggle('active',running);runToggle.textContent=running?'ركض: مفعّل':'ركض: متوقف'});
+const mapCanvas=document.querySelector('#miniMap'),mapCtx=mapCanvas.getContext('2d');
+const missionTarget=new THREE.Vector3(37,0,-45);
+const missionBeacon=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,3.5,10),new THREE.MeshBasicMaterial({color:0xffc83d}));
+missionBeacon.position.set(37,2,-45);scene.add(missionBeacon);
+function drawMiniMap(){
+ const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height;c.clearRect(0,0,w,h);c.fillStyle='#304b3b';c.fillRect(0,0,w,h);
+ const mx=x=>w/2+(x-car.position.x)*.58,my=z=>h/2+(z-car.position.z)*.58;
+ c.strokeStyle='#d2b58a';c.lineWidth=7;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(mx(p.x),my(p.z)):c.moveTo(mx(p.x),my(p.z)));c.stroke();
+ c.fillStyle='#e8c66c';c.beginPath();c.arc(mx(37),my(-45),5,0,7);c.fill();
+ c.save();c.translate(w/2,h/2);c.rotate(-yaw);c.fillStyle='white';c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.fill();c.restore();
+}
 const speedEl=document.querySelector('#speed');
 const actions={left:v=>left=v,right:v=>right=v,gas:v=>gas=v,brake:v=>brake=v};
 document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const down=e=>{e.preventDefault();actions[a](true);b.classList.add('down')},up=e=>{e.preventDefault();actions[a](false);b.classList.remove('down')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,up))});
@@ -403,6 +422,10 @@ wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
+const md=Math.hypot(car.position.x-37,car.position.z+45);
+document.querySelector('#missionDistance').textContent='المسافة: '+Math.round(md)+' م';
+document.querySelector('#missionStatus').textContent=md<7?'وصلت إلى مسجد الريدة!':'اتجه إلى مسجد الريدة';
+missionBeacon.visible=md>=7;drawMiniMap();
 const cameraYaw=onFoot?footYaw:yaw;const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
 let targetPos,targetLook;
 if(onFoot){targetPos=pedestrian.position.clone().add(new THREE.Vector3(0,3.2,0)).addScaledVector(forward,-5.8);targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.1,0))}
