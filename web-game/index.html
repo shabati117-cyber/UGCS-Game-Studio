@@ -380,7 +380,9 @@ car=makeVehicle('lc40');scene.add(car);car.position.copy(curve.getPointAt(.015))
 let fj40Loaded=false;
 function loadFJ40Model(){
  const loader=new GLTFLoader();
- loader.load('./assets/1976-toyota-land-cruiser-fj40.glb',gltf=>{
+ const assetUrl=new URL('assets/1976-toyota-land-cruiser-fj40.glb',document.baseURI).href;
+ loader.load(assetUrl,gltf=>{
+  try{
   const model=gltf.scene;
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -434,7 +436,8 @@ function loadFJ40Model(){
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
   document.querySelector('#hint').textContent='تم تحميل موديل FJ40 ثلاثي الأبعاد الأصلي.';
- },undefined,err=>{console.warn('FJ40 GLB not available yet; keeping fallback vehicle.',err);document.querySelector('#hint').textContent='موديل FJ40 الأصلي لم يُرفع إلى مجلد assets بعد؛ المعروض حاليًا نموذج مؤقت.';});
+  }catch(err){console.error('FJ40 model setup failed:',err);document.querySelector('#hint').textContent='وصل ملف السيارة لكن تعذّر تجهيز المجسم: '+(err?.message||err);}
+ },progress=>{if(progress.total)document.querySelector('#hint').textContent='تحميل موديل لاندكروزر 40: '+Math.round(progress.loaded/progress.total*100)+'%';},err=>{console.error('FJ40 GLB load failed:',err);document.querySelector('#hint').textContent='فشل تحميل ملف FJ40: '+(err?.message||'تحقق من اتصال الملف').toString();});
 }
 loadFJ40Model();
 const bodyPicker=document.querySelector('#bodyColor'),roofPicker=document.querySelector('#roofColor'),stripeToggle=document.querySelector('#stripeToggle');
