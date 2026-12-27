@@ -227,6 +227,34 @@ function stoneDetails(group,w,h,d){
 // Village trees and valley vegetation, clustered around terraces rather than on the road.
 [[-125,-70,1.25],[-112,-22,1.0],[-35,-105,1.3],[120,-95,1.4],[132,-38,1.1],[-145,25,1.3],[145,18,1.2],[-8,-145,1.0],[95,-135,1.1]].forEach(v=>tree(...v));
 for(let i=0;i<26;i++){const x=-190+Math.random()*380,z=-165+Math.random()*330;if(Math.abs(x)>115||Math.abs(z)>150)tree(x,z,.55+Math.random()*.55)}
+// Everyday village details: low dry-stone yard walls, gateposts, water basins and wood stacks.
+function yardWall(x,z,length,angle=0){
+ const g=new THREE.Group(),wallMat=mat(0x827765,1),capMat=mat(0x9b8c75,1);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(length,.78,.62),wallMat);base.position.y=.39;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ for(let i=0;i<Math.floor(length/.8);i++){
+  const stoneBlock=new THREE.Mesh(new THREE.BoxGeometry(.68,.24,.68),capMat);
+  stoneBlock.position.set(-length/2+.4+i*.8,.88+(i%2)*.025,0);stoneBlock.rotation.y=(i%3-1)*.025;stoneBlock.castShadow=true;g.add(stoneBlock);
+ }
+ for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.82,1.35,.82),wallMat);post.position.set(side*(length/2+.15),.67,0);post.castShadow=true;g.add(post)}
+ g.position.set(x,0,z);g.rotation.y=angle;g.userData.solid={x,z,r:length*.46+1.4};scene.add(g);
+}
+[[-67,-43,10,.15],[-94,-12,8,-.25],[70,-68,9,.35],[91,-25,8,-.2],[-39,-91,7,.1]].forEach(v=>yardWall(...v));
+function villageWaterTrough(x,z){
+ const g=new THREE.Group(),basin=mat(0x77766c,1),water=mat(0x526d70,.28,.35);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.72,1.15),basin);body.position.y=.36;body.castShadow=true;g.add(body);
+ const inside=new THREE.Mesh(new THREE.BoxGeometry(1.72,.055,.72),water);inside.position.y=.735;g.add(inside);
+ for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.BoxGeometry(2.35,.16,.12),basin);rim.position.set(0,.78,side*.54);g.add(rim)}
+ g.position.set(x,0,z);scene.add(g);
+}
+[[-103,-48],[108,-61],[-25,-119]].forEach(v=>villageWaterTrough(...v));
+function firewoodStack(x,z){
+ const g=new THREE.Group(),wood=mat(0x705238,1);
+ for(let row=0;row<3;row++)for(let j=0;j<4;j++){
+  const log=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1.25,7),wood);log.rotation.z=Math.PI/2;log.rotation.x=(j%2)*.07;log.position.set((j-1.5)*.24,.16+row*.27,(row%2)*.12);log.castShadow=true;g.add(log);
+ }
+ g.position.set(x,0,z);scene.add(g);
+}
+[[-83,-48],[76,-83],[112,-21]].forEach(v=>firewoodStack(...v));
 // Landmark cluster: a modest village mosque, its small minaret, and the exposed ridge rock.
 function mosque(){
  const g=new THREE.Group();
