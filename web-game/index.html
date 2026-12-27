@@ -62,7 +62,7 @@
 <div id="customizer"><label>الهيكل <input id="bodyColor" type="color" value="#c39b51"></label><label id="roofChoice">السقف <input id="roofColor" type="color" value="#172321"></label><label id="stripeChoice"><input id="stripeToggle" type="checkbox" checked> الخط الجانبي</label></div>
 <div id="radio"><div style="font-weight:800;margin-bottom:5px">📻 إذاعة السيارة</div><button id="play">▶ تشغيل</button> <button id="next">التالي</button> <label for="musicFiles">إضافة ملفات</label><input id="musicFiles" type="file" accept="audio/*" multiple><span id="track">إذاعة خاصة — أضف ملفاتك الصوتية من جهازك</span><audio id="audio"></audio></div>
 <div id="walkMode"><button id="runToggle" type="button">ركض: متوقف</button><button id="walkHelp" type="button">استخدم البنزين للمشي</button></div>
-<div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="P">P · وقوف</option><option value="R">R · رجوع</option><option value="N">N · محايد</option><option value="D" selected>D · أمام</option></select><button id="exitCar">نزول من السيارة</button></div>
+<div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="N" selected>N · محايد</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="R">R · خلفي</option></select><button id="clutch" type="button" class="ctrl small">كلتش</button><button id="exitCar">نزول من السيارة</button></div>
 <div id="controls">
  <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button></div>
  <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
@@ -297,7 +297,7 @@ roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.us
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
 let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lookX=0,lookY=0,lightsOn=true,routeT=.015,laneOffset=0;
-let gear='D',onFoot=false;
+let gear='N',onFoot=false,clutchPressed=false;
 
 
 // A low-poly but fully 3D Yemeni-dressed pedestrian, shown beside the vehicle on exit.
@@ -325,14 +325,15 @@ function createYemeniPedestrian(){
  person.userData.walkLimbs=walkLimbs;return person;
 }
 const pedestrian=createYemeniPedestrian();pedestrian.visible=false;scene.add(pedestrian);
-const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle');
+const gearSelect=document.querySelector('#gear'),exitButton=document.querySelector('#exitCar'),gearPanel=document.querySelector('#gearPanel'),walkMode=document.querySelector('#walkMode'),runToggle=document.querySelector('#runToggle'),clutchButton=document.querySelector('#clutch');
+clutchButton.addEventListener('pointerdown',e=>{e.preventDefault();clutchPressed=true;clutchButton.classList.add('down')});['pointerup','pointercancel','pointerleave'].forEach(ev=>clutchButton.addEventListener(ev,()=>{clutchPressed=false;clutchButton.classList.remove('down')}));
 let running=false,footYaw=0,walkPhase=0;
 const solidObstacles=[];scene.traverse(o=>{if(o.userData?.solid)solidObstacles.push(o.userData.solid);if(o.userData?.solidEllipse){const e=o.userData.solidEllipse;let roadPasses=false;for(let k=0;k<=100;k++){const p=curve.getPointAt(k/100);if(((p.x-e.x)/e.rx)**2+((p.z-e.z)/e.rz)**2<1.12){roadPasses=true;break}}if(!roadPasses)solidObstacles.push(e)}});
 function blockedAt(x,z,clearance=1){return solidObstacles.some(o=>o.rx?(((x-o.x)/(o.rx+clearance))**2+((z-o.z)/(o.rz+clearance))**2<1):Math.hypot(x-o.x,z-o.z)<o.r+clearance)}
 gearSelect.addEventListener('change',()=>{
- if(Math.abs(speed)>.15){gearSelect.value=gear;document.querySelector('#hint').textContent='أوقف السيارة تمامًا قبل تغيير وضع القير.';return}
- gear=gearSelect.value;gas=false;
- document.querySelector('#hint').textContent=({P:'القير على الوقوف P',R:'القير على الرجوع للخلف R',N:'القير محايد N',D:'القير على السير للأمام D'})[gear];
+ if(!clutchPressed){gearSelect.value=gear;document.querySelector('#hint').textContent='اضغط الكلتش لتغيير التعشيقة.';return}
+ if(Math.abs(speed)>.9){gearSelect.value=gear;document.querySelector('#hint').textContent='خفف السرعة واضغط الكلتش قبل تغيير التعشيقة.';return}
+ gear=gearSelect.value;gas=false;document.querySelector('#hint').textContent=gear==='N'?'القير محايد':gear==='R'?'تعشيقة الرجوع للخلف':`التعشيقة ${gear}`;
 });
 exitButton.addEventListener('click',()=>{
  if(!onFoot){
@@ -364,17 +365,20 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 const driving=(gear==='D'||gear==='R')&&!onFoot;
 if(gas&&driving)speed=Math.min(gear==='D'?27:12,speed+10*dt);else speed=Math.max(0,speed-2.6*dt);
 if(brake)speed=Math.max(0,speed-19*dt);
-if(gear==='P'||gear==='N'||onFoot)speed=Math.max(0,speed-14*dt);
+if(gear==='N'||clutchPressed||onFoot)speed=Math.max(0,speed-14*dt);
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,5*dt));
-const routeLength=curve.getLength(),driveDirection=gear==='R'?-1:1;
-if(driving){const proposedT=THREE.MathUtils.clamp(routeT+(speed*dt*driveDirection)/routeLength,.015,.985);const pp=curve.getPointAt(proposedT),tt=curve.getTangentAt(proposedT).normalize(),ss=new THREE.Vector3(tt.z,0,-tt.x).normalize();const px=pp.x+ss.x*laneOffset,pz=pp.z+ss.z*laneOffset;if(blockedAt(px,pz,1.65)){speed=0;gas=false;document.querySelector('#hint').textContent='اصطدمت السيارة بعائق؛ غيّر اتجاهك أو ارجع للخلف.';}else routeT=proposedT;}
-laneOffset=THREE.MathUtils.clamp(laneOffset+steer*speed*.075*dt,-2.35,2.35);
+const driveDirection=gear==='R'?-1:1,gearMax=({1:7,2:13,3:20,4:28,5:36})[gear]||0;
+const oldPos=car.position.clone();
+if(driving&&!clutchPressed&&gearMax>0&&gas)speed=Math.min(gearMax,speed+(gearMax*.75)*dt);else if(driving&&gear==='R'&&!clutchPressed&&gas)speed=Math.min(5,speed+4*dt);else speed=Math.max(0,speed-(brake?18:5)*dt);
+if(gear==='N'||clutchPressed||onFoot)speed=Math.max(0,speed-10*dt);
+const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
-const guideT=THREE.MathUtils.clamp(routeT+(gear==='R'?.055:-.055),.015,.985),guidePoint=curve.getPointAt(guideT);
+if(driving){yaw+=steer*(.35+Math.min(speed,18)*.035)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
+car.position.y=routePoint.y+.04;
+const guideT=THREE.MathUtils.clamp(routeT+.08,.015,.985),guidePoint=curve.getPointAt(guideT);
 routeGuideMarker.position.set(guidePoint.x,guidePoint.y+1.35,guidePoint.z);
 routeGuideMarker.rotation.y=Math.atan2(curve.getTangentAt(guideT).x,curve.getTangentAt(guideT).z);
-car.position.copy(routePoint).addScaledVector(sideVec,laneOffset);car.position.y=routePoint.y+.04;
-yaw=Math.atan2(routeDir.x,routeDir.z)+steer*.30;car.rotation.y=yaw;
+car.rotation.y=yaw;
 if(!onFoot){const personSide=sideVec.clone().multiplyScalar(2.25);pedestrian.position.copy(car.position).add(personSide);pedestrian.position.y=routePoint.y+.03;pedestrian.rotation.y=yaw+Math.PI/2;}
 else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0)-(brake?1:0),pace=running?5.0:2.15;const nx=pedestrian.position.x+Math.sin(footYaw)*move*pace*dt,nz=pedestrian.position.z+Math.cos(footYaw)*move*pace*dt;if(move&&!blockedAt(nx,nz,.55)){pedestrian.position.x=nx;pedestrian.position.z=nz;}pedestrian.rotation.y=footYaw;const moving=move!==0;walkPhase+=dt*(running?13:7);pedestrian.userData.walkLimbs.forEach(l=>{l.o.rotation[l.axis]=l.base+(moving?Math.sin(walkPhase+l.phase)*(running ? 0.72 : 0.42):0)});}
 wheels.forEach((w,i)=>{w.rotation.x-=speed*dt*driveDirection/0.57;if(i===1||i===3)w.rotation.y=steer*.38});
