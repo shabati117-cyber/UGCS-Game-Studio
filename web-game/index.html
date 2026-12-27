@@ -113,7 +113,7 @@
 <div id="walkMode"><button id="runToggle" type="button">ركض: متوقف</button><button id="walkHelp" type="button">استخدم البنزين للمشي</button></div>
 <div id="gearPanel"><span>ناقل الحركة</span><select id="gear" aria-label="ناقل الحركة"><option value="P" selected>P · وقوف</option><option value="R">R · رجوع</option><option value="N">N · محايد</option><option value="D">D · أمام</option></select><button id="exitCar">نزول من السيارة</button></div>
 <div id="controls">
- <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button></div>
+ <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button><button class="ctrl small" id="signals">الإشارة</button></div>
  <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
 </div>
 <script type="importmap">
@@ -277,7 +277,8 @@ function box(parent,w,h,d,x,y,z,material,bevel=0){const mesh=new THREE.Mesh(new 
  function addRearLampSet(parent,x,y,z){
   box(parent,.34,.52,.13,x,y,z,black);
   const redMat=new THREE.MeshStandardMaterial({color:0x9b1010,emissive:0xd81712,emissiveIntensity:.85,roughness:.24});
-  const amberMat=new THREE.MeshStandardMaterial({color:0xc46b12,emissive:0x6e2600,emissiveIntensity:.22,roughness:.28});
+  const amberMat=new THREE.MeshStandardMaterial({color:0xc46b12,emissive:0x6e2600,emissiveIntensity:.08,roughness:.28});
+  (parent.userData.signalMaterials||(parent.userData.signalMaterials=[])).push(amberMat);
   const whiteMat=new THREE.MeshStandardMaterial({color:0xd9e1df,emissive:0x303b3b,emissiveIntensity:.12,roughness:.25});
   box(parent,.25,.25,.055,x,y+.115,z-.095,redMat);
   box(parent,.25,.105,.055,x,y-.075,z-.095,amberMat);
@@ -386,7 +387,7 @@ function loadFJ40Model(){
   const model=gltf.scene;
   // The source GLB is exported with the vehicle's long axis on Y and its roof axis on Z.
   // Convert it to Three.js Y-up / Z-forward before measuring or positioning it.
-  model.rotation.x=Math.PI/2;
+  model.rotation.x=-Math.PI/2;
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=4.05/size.z;
@@ -403,6 +404,11 @@ function loadFJ40Model(){
   sw.add(new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),chrome));
   sw.add(new THREE.Mesh(new THREE.BoxGeometry(.38,.045,.045),chrome));
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),gold);hub.rotation.x=Math.PI/2;sw.add(hub);
+  // A visible period-style dashboard radio with a dark display, tuning knobs and speaker grille.
+  box(cockpit,.62,.18,.13,0,1.31,-.02,black);
+  box(cockpit,.36,.075,.018,0,1.345,-.095,mat(0x243b36,.45,.2));
+  for(const x of [-.24,.24]){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,16),chrome);knob.rotation.x=Math.PI/2;knob.position.set(x,1.31,-.105);cockpit.add(knob)}
+  for(let k=0;k<5;k++)box(cockpit,.018,.055,.012,-.11+k*.055,1.255,-.098,chrome);
   box(cockpit,.18,.18,.24,-.60,1.28,.34,black);box(cockpit,.28,.10,.20,.48,1.42,.34,black);
   cockpit.visible=false;root.add(cockpit);root.userData.cockpit=cockpit;root.userData.steeringWheel=sw;
   const bodyFallback=mat(0xc39b51,.38,.18),roofFallback=mat(0x172321,.32,.2);
@@ -418,12 +424,14 @@ function loadFJ40Model(){
   root.userData.beams=[];
   for(const x of [-.72,.72]){
    const lamp=new THREE.SpotLight(0xffedc2,lightsOn?75:0,48,Math.PI/7,.4,1.3);
-   lamp.position.set(x,.95,2.0);lamp.target.position.set(x,.45,23);root.add(lamp,lamp.target);root.userData.beams.push(lamp);
+   lamp.position.set(x,.95,-2.0);lamp.target.position.set(x,.45,-23);root.add(lamp,lamp.target);root.userData.beams.push(lamp);
   }
   root.userData.headlights=headlamps;
-  root.userData.tailLamps=[];root.userData.tailLights=[];
+  root.userData.tailLamps=[];root.userData.tailLights=[];root.userData.signalMaterials=[];
   // FJ40 rear corner lamp clusters: red stop/tail, amber indicator and white reverse lens.
-  for(const x of [-.82,.82])addRearLampSet(root,x,1.08,-2.035);
+  for(const x of [-.82,.82])addRearLampSet(root,x,1.08,2.035);
+  // Front amber turn-signal lenses, positioned at the front corners after axis correction.
+  for(const x of [-.82,.82]){const signalMat=new THREE.MeshStandardMaterial({color:0xd98a18,emissive:0x9a4300,emissiveIntensity:.08,roughness:.28});box(root,.23,.13,.055,x,.91,-1.98,signalMat);root.userData.signalMaterials.push(signalMat);}
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
@@ -433,7 +441,7 @@ function loadFJ40Model(){
   for(const pivot of wheelPivots){
    const worldPos=new THREE.Vector3();pivot.getWorldPosition(worldPos);const localPos=root.worldToLocal(worldPos.clone());
    const spin=new THREE.Group();const children=[...pivot.children];children.forEach(child=>spin.add(child));pivot.add(spin);
-   wheels.push({steer:pivot,spin,front:localPos.z>0});
+   wheels.push({steer:pivot,spin,front:localPos.z<0});
   }
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
@@ -449,7 +457,7 @@ bodyPicker.addEventListener('input',()=>{if(car.userData.bodyMat.setColor)car.us
 roofPicker.addEventListener('input',()=>{if(car.userData.roofMat.setColor)car.userData.roofMat.setColor(roofPicker.value);else car.userData.roofMat.color.set(roofPicker.value)});
 stripeToggle.addEventListener('change',()=>car.userData.stripes.forEach(m=>m.visible=stripeToggle.checked));
 syncCustomizer();
-let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lightsOn=true,routeT=.015,laneOffset=0;
+let speed=0,steer=0,gas=false,brake=false,left=false,right=false,inside=false,lightsOn=true,hazardsOn=false,routeT=.015,laneOffset=0;
 let gear='P',onFoot=false,orbitYaw=Math.PI,orbitPitch=.24,orbitRadius=14;
 
 
@@ -511,6 +519,7 @@ document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const 
 document.querySelector('#camera').onclick=()=>{inside=!inside;document.querySelector('#camera').textContent=inside?'خارجية':'داخلية'};
 document.querySelector('#lights').onclick=()=>{lightsOn=!lightsOn;document.querySelector('#lights').textContent=lightsOn?'الأنوار: ON':'الأنوار: OFF';car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 car.userData.tailLamps?.forEach(m=>{m.emissiveIntensity=brake?2.8:.9});car.userData.tailLights?.forEach(l=>{l.intensity=brake?1.8:.65});car.userData.headlights?.forEach(l=>l.material.emissiveIntensity=lightsOn?1.6:.12)};
+document.querySelector('#signals').onclick=()=>{hazardsOn=!hazardsOn;document.querySelector('#signals').textContent=hazardsOn?'الإشارة: ON':'الإشارة';};
 document.querySelector('#garage').addEventListener('change',e=>{const old=car;const pos=old.position.clone();const rot=old.rotation.clone();scene.remove(old);car=makeVehicle(e.target.value);car.position.copy(pos);car.rotation.copy(rot);scene.add(car);syncCustomizer()});
 const audio=document.querySelector('#audio'),filesInput=document.querySelector('#musicFiles'),trackLabel=document.querySelector('#track');
 const radioStatus=document.querySelector('#radioStatus'),stationSelect=document.querySelector('#radioStation'),playButton=document.querySelector('#play');
@@ -581,6 +590,8 @@ else{const turn=(right?1:0)-(left?1:0);footYaw-=turn*2.15*dt;const move=(gas?1:0
 wheels.forEach(w=>{w.spin.rotation.x-=speed*dt*driveDirection/.57;if(w.front)w.steer.rotation.y=steer*.48;});
 car.userData.tailLamps?.forEach(m=>{m.emissiveIntensity=brake?2.8:.85;m.color.set(brake?0xff2418:0x8e1110)});
 car.userData.tailLights?.forEach(l=>{l.intensity=brake?2.1:.55});
+const signalFlash=hazardsOn&&Math.sin(clock.elapsedTime*7)>0;
+car.userData.signalMaterials?.forEach(m=>{m.emissiveIntensity=signalFlash?2.2:.08});
 if(car.userData.cockpit)car.userData.cockpit.visible=inside;
 if(car.userData.steeringWheel)car.userData.steeringWheel.rotation.z=-steer*.62;
 car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
