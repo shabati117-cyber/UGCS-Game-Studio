@@ -384,6 +384,9 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
+  // The source GLB is exported with the vehicle's long axis on Y and its roof axis on Z.
+  // Convert it to Three.js Y-up / Z-forward before measuring or positioning it.
+  model.rotation.x=Math.PI/2;
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=4.05/size.z;
