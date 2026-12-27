@@ -529,7 +529,8 @@ if(driving&&!clutchPressed&&gas)speed=Math.min(gearMax,speed+(gear==='R'?4:gearM
 else speed=Math.max(0,speed-(brake?18:clutchPressed||gear==='N'?10:2.6)*dt);
 if(onFoot)speed=0;
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
-updateNearestRouteStation();\nconst routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
+updateNearestRouteStation();
+const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
 if(driving){yaw+=steer*(.35+Math.min(speed,18)*.035)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
 car.position.y=routePoint.y+.04;
 const guideT=THREE.MathUtils.clamp(routeT+.08,.015,.985),guidePoint=curve.getPointAt(guideT);
