@@ -384,7 +384,7 @@ function loadFJ40Model(){
   }
   root.userData.headlights=headlamps;
   root.userData.tailLamps=[];root.userData.tailLights=[];
-  for(const x of [-.82,.82){const lampMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const lens=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.10),lampMat);lens.position.set(x,1.08,-2.02);root.add(lens);root.userData.tailLamps.push(lampMat);const glow=new THREE.PointLight(0xff2118,.65,5,2);glow.position.set(x,1.08,-2.18);root.add(glow);root.userData.tailLights.push(glow)}
+  for(const x of [-.82,.82]){const lampMat=new THREE.MeshStandardMaterial({color:0x8e1110,emissive:0xff160d,emissiveIntensity:.9,roughness:.28});const lens=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.10),lampMat);lens.position.set(x,1.08,-2.02);root.add(lens);root.userData.tailLamps.push(lampMat);const glow=new THREE.PointLight(0xff2118,.65,5,2);glow.position.set(x,1.08,-2.18);root.add(glow);root.userData.tailLights.push(glow)}
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
