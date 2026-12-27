@@ -93,6 +93,14 @@ for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,330,28,45+Math.random()*45,55,0x66
 const pts=[new THREE.Vector3(0,.18,210),new THREE.Vector3(-8,.2,160),new THREE.Vector3(12,.25,110),new THREE.Vector3(22,.35,65),new THREE.Vector3(4,.5,20),new THREE.Vector3(-24,.6,-25),new THREE.Vector3(-14,.8,-75),new THREE.Vector3(18,1,-120),new THREE.Vector3(30,1.2,-175)];
 const curve=new THREE.CatmullRomCurve3(pts);const roadGeo=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-5,0),new THREE.Vector2(5,0),new THREE.Vector2(5,.12),new THREE.Vector2(-5,.12)]),{steps:180,bevelEnabled:false,extrudePath:curve});
 const road=new THREE.Mesh(roadGeo,roadMat);road.receiveShadow=true;scene.add(road);
+// Clearly visible road edge markings and dashed white center divider.
+for(const side of [-1,1]){
+ const edgePts=[];
+ for(let k=0;k<=180;k++){const u=k/180,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();edgePts.push(p.clone().addScaledVector(n,side*4.65).add(new THREE.Vector3(0,.22,0)))}
+ const edgeCurve=new THREE.CatmullRomCurve3(edgePts);
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(edgeCurve,220,.075,8,false),new THREE.MeshBasicMaterial({color:0xffffff})));
+}
+for(let k=5;k<175;k+=9){const a=curve.getPointAt(k/180),b=curve.getPointAt(Math.min(1,(k+4)/180));const mid=a.clone().lerp(b,.5);const dir=curve.getTangentAt(k/180);const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.055,Math.max(1,a.distanceTo(b))),new THREE.MeshBasicMaterial({color:0xf5edcf}));dash.position.set(mid.x,mid.y+.23,mid.z);dash.rotation.y=Math.atan2(dir.x,dir.z);scene.add(dash)}
 // High-visibility navigation line: a continuous golden center guide with a bright core.
 const routeGuideCurve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,p.y+.48,p.z)));
 const routeGuideGlow=new THREE.Mesh(
@@ -362,15 +370,11 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
 const clock=new THREE.Clock();let yaw=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
-const driving=(gear==='D'||gear==='R')&&!onFoot;
-if(gas&&driving)speed=Math.min(gear==='D'?27:12,speed+10*dt);else speed=Math.max(0,speed-2.6*dt);
-if(brake)speed=Math.max(0,speed-19*dt);
-if(gear==='N'||clutchPressed||onFoot)speed=Math.max(0,speed-14*dt);
-const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,5*dt));
-const driveDirection=gear==='R'?-1:1,gearMax=({1:7,2:13,3:20,4:28,5:36})[gear]||0;
-const oldPos=car.position.clone();
-if(driving&&!clutchPressed&&gearMax>0&&gas)speed=Math.min(gearMax,speed+(gearMax*.75)*dt);else if(driving&&gear==='R'&&!clutchPressed&&gas)speed=Math.min(5,speed+4*dt);else speed=Math.max(0,speed-(brake?18:5)*dt);
-if(gear==='N'||clutchPressed||onFoot)speed=Math.max(0,speed-10*dt);
+const driving=(gear==='1'||gear==='2'||gear==='3'||gear==='4'||gear==='5'||gear==='R')&&!onFoot;
+const driveDirection=gear==='R'?-1:1,gearMax=({1:7,2:13,3:20,4:28,5:36})[gear]||5;
+if(driving&&!clutchPressed&&gas)speed=Math.min(gearMax,speed+(gear==='R'?4:gearMax*.75)*dt);
+else speed=Math.max(0,speed-(brake?18:clutchPressed||gear==='N'?10:2.6)*dt);
+if(onFoot)speed=0;
 const steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.lerp(steer,steerInput,Math.min(1,4*dt));
 const routePoint=curve.getPointAt(routeT),routeDir=curve.getTangentAt(routeT).normalize(),sideVec=new THREE.Vector3(routeDir.z,0,-routeDir.x).normalize();
 if(driving){yaw+=steer*(.35+Math.min(speed,18)*.035)*dt*driveDirection;const forwardDrive=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const nx=car.position.x+forwardDrive.x*speed*dt*driveDirection,nz=car.position.z+forwardDrive.z*speed*dt*driveDirection;if(!blockedAt(nx,nz,1.7)){car.position.x=nx;car.position.z=nz;}else{speed=0;gas=false;document.querySelector('#hint').textContent='اصطدام! توقفت السيارة أمام العائق.';}}
