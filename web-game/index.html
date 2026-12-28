@@ -552,12 +552,15 @@ function loadFJ40Model(){
   // Keep the model upright; -90° puts the source height below the ground.
   model.rotation.set(Math.PI/2,0,0);
   model.updateMatrixWorld(true);
-  const chosenBounds=new THREE.Box3().setFromObject(model);
-  const bounds=chosenBounds,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=4.05/size.z;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  // The GLB node is already rotated around source Z, so its long axis is local X.
+  // Scale by length, then align that axis with the vehicle's forward +Z.
+  const scale=4.05/size.x;
   model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  const root=new THREE.Group();root.add(model);
+  const root=new THREE.Group();
+  const orientation=new THREE.Group();orientation.rotation.y=Math.PI/2;orientation.add(model);root.add(orientation);
   const cockpit=new THREE.Group();
   box(cockpit,2.0,.30,.48,0,1.30,.62,mat(0x202725,.72,.18));
   box(cockpit,1.92,.08,.12,0,1.49,.62,mat(0x5c625b,.5,.25));
