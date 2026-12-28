@@ -151,6 +151,27 @@ body:not(.menu-open) #homeBtn{display:block}
  #radio{width:238px!important;max-width:calc(100vw - 120px)!important}
  #radio select{max-width:100%!important}
 }
+
+/* Final compact mobile radio override: the previous width rule was not restrictive enough. */
+#radio{
+ position:fixed!important;
+ box-sizing:border-box!important;
+ width:230px!important;
+ max-width:calc(100vw - 135px)!important;
+ min-width:0!important;
+ padding:6px 7px!important;
+ left:8px!important;
+ right:auto!important;
+ top:66px!important;
+ z-index:30!important;
+}
+#radio .radio-title{font-size:10px!important;line-height:1.2!important;margin:0 0 3px!important}
+#radio .radio-row{display:flex!important;gap:3px!important;margin-top:3px!important}
+#radio .radio-row>*{min-width:0!important;font-size:9px!important;padding:4px!important}
+#radio select{width:100%!important;max-width:100%!important}
+#radio button{white-space:nowrap!important}
+#radio .radio-volume{gap:3px!important;font-size:8px!important}
+#radio #radioStatus{font-size:8px!important;line-height:1.2!important;margin-top:2px!important}
 </style>
 </head>
 <body>
@@ -510,15 +531,9 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
-  // Source GLB axes: X is vertical, Y is vehicle length, Z is vehicle width.
-  // Map source X -> world Y (up), source Y -> world Z (forward), source Z -> world X (width).
-  const axisFix=new THREE.Matrix4().set(
-    0,0,1,0,
-    1,0,0,0,
-    0,1,0,0,
-    0,0,0,1
-  );
-  model.quaternion.setFromRotationMatrix(axisFix);
+  // GLB bounds show X=width, Y=length and negative Z=height.
+  // Rotate +90° around X: world Y=-source Z (up), world Z=source Y (forward).
+  model.rotation.set(Math.PI/2,0,0);
   model.updateMatrixWorld(true);
   const chosenBounds=new THREE.Box3().setFromObject(model);
   const bounds=chosenBounds,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -568,11 +583,8 @@ function loadFJ40Model(){
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
   root.updateMatrixWorld(true);
-  for(const pivot of wheelPivots){
-   const worldPos=new THREE.Vector3();pivot.getWorldPosition(worldPos);const localPos=root.worldToLocal(worldPos.clone());
-   const spin=new THREE.Group();const children=[...pivot.children];children.forEach(child=>spin.add(child));pivot.add(spin);
-   wheels.push({steer:pivot,spin,front:localPos.z>0});
-  }
+  // Keep the GLB's original wheel meshes intact; no external wheelPivots array exists.
+  wheels=[];
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
