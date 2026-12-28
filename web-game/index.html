@@ -77,10 +77,37 @@
 #help{bottom:132px;right:8px;font-size:9px;padding:5px 7px}
 @media(max-width:390px){#gearPanel{top:42px;left:8px;padding:4px;gap:3px;font-size:9px}#gear{max-width:75px;padding:4px}#exitCar{padding:5px;font-size:9px}#worldPanel{top:42px;right:98px;left:auto;font-size:8px;padding:4px;max-width:120px}#miniMapWrap{top:42px;right:8px;width:82px}#miniMap{width:72px;height:72px}#radio{top:84px;left:8px;width:56vw;max-width:230px;padding:4px}#radio button,#radio label,#radio select{padding:4px;font-size:8px}#customizer{top:119px;right:8px;max-width:42vw}#hint{bottom:132px}}
 
+
+/* Main entry screen — additive UI layer; existing driving systems remain untouched. */
+#mainMenu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(180deg,#071819b8,#071819ed),radial-gradient(ellipse at 50% 35%,#54736a,#102b2c 72%);backdrop-filter:blur(7px)}
+#mainMenu[hidden]{display:none}
+.menu-card{width:min(440px,100%);padding:26px 22px;border:1px solid #d6b66b;border-radius:24px;background:linear-gradient(145deg,#173b3bfa,#081c1efc);box-shadow:0 24px 70px #0009;text-align:center}
+.menu-kicker{font-size:11px;letter-spacing:2px;color:#d6b66b;font-weight:800}
+.menu-title{margin:10px 0 4px;font-size:clamp(25px,7vw,38px);font-weight:900;color:#fff}
+.menu-sub{margin:0 auto 22px;max-width:310px;color:#c5d3cc;font-size:13px;line-height:1.8}
+.menu-actions{display:grid;gap:10px}
+.menu-action{min-height:50px;border-radius:13px;border:1px solid #d6b66b;background:#c39b51;color:#142522;font-size:15px;font-weight:900}
+.menu-action.secondary{background:#183f3e;color:#f5e8c8}
+.menu-foot{margin-top:17px;color:#91aaa0;font-size:10px;line-height:1.7}
+#homeBtn{position:fixed;z-index:7;right:8px;bottom:132px;border:1px solid #d6b66b;border-radius:10px;padding:7px 10px;background:#092326eF;color:#fff;font-size:10px;font-weight:800}
 </style>
 </head>
 <body>
-<div id="view"></div><div id="loading">جارٍ تجهيز تجربة القيادة…</div><div id="error"></div>
+<div id="view"></div>
+<div id="mainMenu" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
+ <div class="menu-card">
+  <div class="menu-kicker">UNIVERSAL GAME CREATOR STUDIO</div>
+  <div class="menu-title">YEMEN DRIVE</div>
+  <p class="menu-sub">رحلتك تبدأ من هنا — استكشف الطرق الجبلية والقرى اليمنية وقُد مركبتك بحرية.</p>
+  <div class="menu-actions">
+   <button class="menu-action" id="menuStart" type="button">ابدأ الرحلة</button>
+   <button class="menu-action secondary" id="menuGarage" type="button">اختيار المركبة</button>
+  </div>
+  <div class="menu-foot">نسخة تجريبية قيد التطوير · الهجر بني الطربي</div>
+ </div>
+</div>
+<button id="homeBtn" type="button">القائمة الرئيسية</button>
+<div id="loading">جارٍ تجهيز تجربة القيادة…</div><div id="error"></div>
 <script>
 (function(){
  const timer=setTimeout(function(){
@@ -116,6 +143,22 @@
  <div class="group"><button class="ctrl" data-act="left">◀</button><button class="ctrl" data-act="right">▶</button><button class="ctrl small" id="camera">خارجية</button><button class="ctrl small" id="lights">الأنوار</button><button class="ctrl small" id="signals">الإشارة</button></div>
  <div class="pedals"><button class="pedal" data-act="brake">فرامل</button><button class="pedal gas" data-act="gas">بنزين</button></div>
 </div>
+<script>
+(function(){
+ const menu=document.getElementById('mainMenu');
+ const closeMenu=()=>{menu.hidden=true;};
+ document.getElementById('menuStart').addEventListener('click',closeMenu);
+ document.getElementById('menuGarage').addEventListener('click',()=>{
+  closeMenu();
+  const selector=document.getElementById('garage');
+  selector.focus();
+  selector.click();
+ });
+ document.getElementById('homeBtn').addEventListener('click',()=>{
+  menu.hidden=false;
+ });
+})();
+</script>
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.js"}}
 </script>
