@@ -729,6 +729,8 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=true;if(
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')left=false;if(e.key==='ArrowRight'||e.key==='d')right=false;if(e.key==='ArrowUp'||e.key==='w')gas=false;if(e.key==='ArrowDown'||e.key==='s')brake=false});
 const clock=new THREE.Clock();
 let yaw=Math.atan2(curve.getTangentAt(routeT).x,curve.getTangentAt(routeT).z);
+// Keep the exterior orbit behind the vehicle while preserving the player's manual orbit offset.
+let cameraFollowYaw=yaw;
 car.rotation.y=yaw;
 // Track the nearest road station for terrain height and the navigation marker only.
 // The vehicle itself remains fully free to steer away from the road.
@@ -769,6 +771,9 @@ car.userData.beams?.forEach(l=>l.intensity=lightsOn?95:0);
 speedEl.textContent=Math.round(speed*3.6);
 document.querySelector('#missionStatus').textContent='تجول حر — لا يوجد مسار مفروض';
 document.querySelector('#missionDistance').textContent='القيادة حرة';drawMiniMap();
+const yawDelta=Math.atan2(Math.sin(yaw-cameraFollowYaw),Math.cos(yaw-cameraFollowYaw));
+if(!onFoot&&!inside)orbitYaw+=yawDelta;
+cameraFollowYaw=yaw;
 const cameraYaw=onFoot?footYaw:yaw;const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
 let targetPos,targetLook;
 if(onFoot){targetLook=pedestrian.position.clone().add(new THREE.Vector3(0,1.05,0));targetPos=targetLook.clone().add(new THREE.Vector3(0,2.7,0)).addScaledVector(forward,-5.2)}
