@@ -574,17 +574,26 @@ function loadFJ40Model(){
    lamp.position.set(x,.95,2.0);lamp.target.position.set(x,.45,23);root.add(lamp,lamp.target);root.userData.beams.push(lamp);
   }
   root.userData.headlights=headlamps;
+  // Use the GLB's own lamp meshes; do not overlay guessed rear-light positions.
   root.userData.tailLamps=[];root.userData.tailLights=[];root.userData.signalMaterials=[];
-  // FJ40 rear corner lamp clusters: red stop/tail, amber indicator and white reverse lens.
-  for(const x of [-.82,.82])addRearLampSet(root,x,1.08,-2.035);
-  // Front amber turn-signal lenses, positioned at the front corners after axis correction.
-  for(const x of [-.82,.82]){const signalMat=new THREE.MeshStandardMaterial({color:0xd98a18,emissive:0x9a4300,emissiveIntensity:.08,roughness:.28});box(root,.23,.13,.055,x,.91,1.98,signalMat);root.userData.signalMaterials.push(signalMat);}
   const old=car,pos=old.position.clone(),rot=old.rotation.clone();
   scene.remove(old);car=root;car.position.copy(pos);car.rotation.copy(rot);scene.add(car);
   wheels=[];
   root.updateMatrixWorld(true);
-  // Keep the GLB's original wheel meshes intact; no external wheelPivots array exists.
-  wheels=[];
+  // Rebuild wheel pivots from the GLB hierarchy so steering/spin controls remain available.
+  const wheelPivots=new Set();
+  model.traverse(o=>{
+   if(!o.isMesh&&!o.isGroup)return;
+   const n=(o.name||'').toLowerCase();
+   if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent);
+  });
+  for(const pivot of wheelPivots){
+   const worldPos=new THREE.Vector3();pivot.getWorldPosition(worldPos);
+   const localPos=root.worldToLocal(worldPos.clone());
+   const spin=new THREE.Group();
+   const children=[...pivot.children];children.forEach(child=>spin.add(child));pivot.add(spin);
+   wheels.push({steer:pivot,spin,front:localPos.z>0});
+  }
   const baseBody=root.userData.bodyMaterials||[];root.userData.bodyMat={color:new THREE.Color(bodyPicker.value),setColor(v){baseBody.forEach(m=>m.color?.set(v));this.color.set(v)}};
   const baseRoof=root.userData.roofMaterials||[];root.userData.roofMat={color:new THREE.Color(roofPicker.value),setColor(v){baseRoof.forEach(m=>m.color?.set(v));this.color.set(v)}};
   syncCustomizer();fj40Loaded=true;
