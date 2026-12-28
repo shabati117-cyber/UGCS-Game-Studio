@@ -172,6 +172,22 @@ body:not(.menu-open) #homeBtn{display:block}
 #radio button{white-space:nowrap!important}
 #radio .radio-volume{gap:3px!important;font-size:8px!important}
 #radio #radioStatus{font-size:8px!important;line-height:1.2!important;margin-top:2px!important}
+
+/* Compact in-game radio panel for portrait phones. */
+#radio{
+ width:170px!important;
+ max-width:calc(100vw - 175px)!important;
+ min-width:0!important;
+ padding:5px!important;
+ left:7px!important;
+ top:66px!important;
+}
+#radio .radio-title{font-size:9px!important;margin-bottom:3px!important}
+#radio .radio-row{gap:2px!important}
+#radio button,#radio label,#radio select{font-size:8px!important;padding:3px!important;border-radius:6px!important}
+#radio .radio-volume{font-size:8px!important;gap:3px!important;margin-top:4px!important}
+#radio input[type=range]{width:100%!important}
+#radio #track,#radio #radioStatus{font-size:7px!important;margin-top:3px!important}
 </style>
 </head>
 <body>
@@ -533,7 +549,7 @@ function loadFJ40Model(){
   const model=gltf.scene;
   // GLB bounds show X=width, Y=length and negative Z=height.
   // Rotate +90° around X: world Y=-source Z (up), world Z=source Y (forward).
-  model.rotation.set(Math.PI/2,0,0);
+  model.rotation.set(-Math.PI/2,0,0);
   model.updateMatrixWorld(true);
   const chosenBounds=new THREE.Box3().setFromObject(model);
   const bounds=chosenBounds,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
