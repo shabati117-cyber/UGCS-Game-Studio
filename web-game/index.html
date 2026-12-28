@@ -547,10 +547,10 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
-  // GLB bounds show X=width, Y=length and negative Z=height.
-  // Rotate +90° around X: world Y=-source Z (up), world Z=source Y (forward).
-  // Keep the model upright; -90° puts the source height below the ground.
-  model.rotation.set(Math.PI/2,0,0);
+  // The GLB node already rotates its source axes +90° around Z.
+  // Apply -90° around X so source height (Z) becomes world-up (+Y).
+  // The orientation wrapper below aligns the vehicle length with forward +Z.
+  model.rotation.set(-Math.PI/2,0,0);
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
