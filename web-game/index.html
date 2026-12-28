@@ -302,6 +302,30 @@ for(let i=0;i<20;i++){let x=-250+i*28;ridge(x,330,28,45+Math.random()*45,55,0x66
 // Winding rural dirt road inspired by the user's village street photos.
 const pts=[new THREE.Vector3(0,.18,210),new THREE.Vector3(-8,.2,160),new THREE.Vector3(12,.25,110),new THREE.Vector3(22,.35,65),new THREE.Vector3(4,.5,20),new THREE.Vector3(-24,.6,-25),new THREE.Vector3(-14,.8,-75),new THREE.Vector3(18,1,-120),new THREE.Vector3(30,1.2,-175)];
 const curve=new THREE.CatmullRomCurve3(pts);
+// Continuous mountainous terrain: layered ridges, sloped shoulders and a carved village-road corridor.
+const terrainSize=700,terrainDiv=150,terrainPositions=[],terrainIndices=[];
+const terrainSamples=curve.getSpacedPoints(180);
+function terrainHeight(x,z){
+ const ridgeA=19*Math.exp(-Math.pow((z+235)/105,2))*Math.exp(-Math.pow((x-25)/250,2));
+ const ridgeB=24*Math.exp(-Math.pow((x+235)/115,2))*Math.exp(-Math.pow((z+45)/270,2));
+ const ridgeC=17*Math.exp(-Math.pow((x-245)/125,2))*Math.exp(-Math.pow((z+25)/250,2));
+ const rolling=2.4*Math.sin(x*.027+Math.sin(z*.018)*1.8)+1.8*Math.cos(z*.031+x*.012);
+ const slope=Math.max(0,(Math.abs(x)-85)*.105)+Math.max(0,(-z-70)*.055);
+ let h=Math.max(0,rolling+ridgeA+ridgeB+ridgeC+slope);
+ let roadDistance=Infinity;
+ for(let k=0;k<terrainSamples.length;k+=2){const p=terrainSamples[k];roadDistance=Math.min(roadDistance,Math.hypot(x-p.x,z-p.z))}
+ const roadCut=THREE.MathUtils.smoothstep(roadDistance,5.5,23);
+ const villageFlat=THREE.MathUtils.smoothstep(Math.hypot(x-5,z+48),42,105);
+ return .06+h*roadCut*villageFlat;
+}
+for(let iz=0;iz<=terrainDiv;iz++)for(let ix=0;ix<=terrainDiv;ix++){
+ const x=(ix/terrainDiv-.5)*terrainSize,z=(iz/terrainDiv-.5)*terrainSize;
+ terrainPositions.push(x,terrainHeight(x,z),z);
+ if(ix<terrainDiv&&iz<terrainDiv){const a=iz*(terrainDiv+1)+ix,b=a+1,c=a+terrainDiv+1,d=c+1;terrainIndices.push(a,c,b,b,c,d)}
+}
+const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(terrainPositions,3));terrainGeo.setIndex(terrainIndices);terrainGeo.computeVertexNormals();
+const terrainMat=new THREE.MeshStandardMaterial({color:0x78836b,roughness:1,side:THREE.DoubleSide});
+const mountainTerrain=new THREE.Mesh(terrainGeo,terrainMat);mountainTerrain.receiveShadow=true;mountainTerrain.castShadow=true;scene.add(mountainTerrain);
 const dirtCanvas=document.createElement('canvas');dirtCanvas.width=512;dirtCanvas.height=512;
 const dirtCtx=dirtCanvas.getContext('2d');dirtCtx.fillStyle='#88765c';dirtCtx.fillRect(0,0,512,512);
 for(let i=0;i<18000;i++){const shade=Math.floor(75+Math.random()*75);dirtCtx.fillStyle='rgba('+shade+','+Math.floor(shade*.84)+','+Math.floor(shade*.63)+','+(0.08+Math.random()*.2)+')';const r=.4+Math.random()*3.4;dirtCtx.beginPath();dirtCtx.ellipse(Math.random()*512,Math.random()*512,r*1.5,r,Math.random()*3.14,0,Math.PI*2);dirtCtx.fill()}
