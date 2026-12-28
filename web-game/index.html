@@ -78,32 +78,62 @@
 @media(max-width:390px){#gearPanel{top:42px;left:8px;padding:4px;gap:3px;font-size:9px}#gear{max-width:75px;padding:4px}#exitCar{padding:5px;font-size:9px}#worldPanel{top:42px;right:98px;left:auto;font-size:8px;padding:4px;max-width:120px}#miniMapWrap{top:42px;right:8px;width:82px}#miniMap{width:72px;height:72px}#radio{top:84px;left:8px;width:56vw;max-width:230px;padding:4px}#radio button,#radio label,#radio select{padding:4px;font-size:8px}#customizer{top:119px;right:8px;max-width:42vw}#hint{bottom:132px}}
 
 
-/* Main entry screen — additive UI layer; existing driving systems remain untouched. */
-#mainMenu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(180deg,#071819b8,#071819ed),radial-gradient(ellipse at 50% 35%,#54736a,#102b2c 72%);backdrop-filter:blur(7px)}
-#mainMenu[hidden]{display:none}
-.menu-card{width:min(440px,100%);padding:26px 22px;border:1px solid #d6b66b;border-radius:24px;background:linear-gradient(145deg,#173b3bfa,#081c1efc);box-shadow:0 24px 70px #0009;text-align:center}
-.menu-kicker{font-size:11px;letter-spacing:2px;color:#d6b66b;font-weight:800}
-.menu-title{margin:10px 0 4px;font-size:clamp(25px,7vw,38px);font-weight:900;color:#fff}
-.menu-sub{margin:0 auto 22px;max-width:310px;color:#c5d3cc;font-size:13px;line-height:1.8}
-.menu-actions{display:grid;gap:10px}
-.menu-action{min-height:50px;border-radius:13px;border:1px solid #d6b66b;background:#c39b51;color:#142522;font-size:15px;font-weight:900}
-.menu-action.secondary{background:#183f3e;color:#f5e8c8}
-.menu-foot{margin-top:17px;color:#91aaa0;font-size:10px;line-height:1.7}
-#homeBtn{position:fixed;z-index:7;right:8px;bottom:132px;border:1px solid #d6b66b;border-radius:10px;padding:7px 10px;background:#092326eF;color:#fff;font-size:10px;font-weight:800}
+/* Full-screen game front end: home, garage and journey launch. */
+body.menu-open #top,body.menu-open #hint,body.menu-open #worldPanel,body.menu-open #miniMapWrap,body.menu-open #help,body.menu-open #garage,body.menu-open #customizer,body.menu-open #radio,body.menu-open #walkMode,body.menu-open #gearPanel,body.menu-open #controls{display:none!important}
+#mainMenu,#garageScreen{position:fixed;inset:0;z-index:20;color:#fff;background:linear-gradient(180deg,#071719c9 0%,#071719ed 100%),radial-gradient(ellipse at 50% 22%,#456b62,#102b2c 70%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#mainMenu[hidden],#garageScreen[hidden]{display:none}
+.front-wrap{width:min(520px,100%);margin:auto}
+.front-top{display:flex;justify-content:space-between;align-items:center;color:#e5c779;font-size:11px;letter-spacing:1.3px;font-weight:900}
+.front-mark{border:1px solid #d6b66b;border-radius:10px;padding:7px 10px;background:#0b2426}
+.front-hero{margin:22px 0 16px;padding:22px 18px 18px;border:1px solid #d6b66b88;border-radius:22px;background:linear-gradient(145deg,#204846eF,#0a2022f5);box-shadow:0 18px 50px #0008;text-align:center}
+.front-eyebrow{font-size:10px;color:#e6c77a;letter-spacing:2px;font-weight:900}
+.front-title{font-size:clamp(30px,8vw,48px);font-weight:1000;line-height:1.12;margin:9px 0 7px;text-shadow:0 4px 18px #0008}
+.front-desc{font-size:12px;line-height:1.8;color:#c9d8d1;margin:0 auto;max-width:360px}
+.front-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.front-stat{border:1px solid #d6b66b55;border-radius:12px;padding:10px 5px;background:#092326bd;text-align:center}
+.front-stat b{display:block;color:#e9c875;font-size:13px}.front-stat span{font-size:9px;color:#b9cbc4}
+.front-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.front-btn{min-height:50px;border-radius:13px;border:1px solid #d6b66b;background:linear-gradient(135deg,#d9b866,#a77b35);color:#142522;font-size:14px;font-weight:900}
+.front-btn.secondary{background:#123a3a;color:#f5e8c8}
+.front-note{font-size:10px;text-align:center;color:#91aaa0;margin-top:14px}
+.garage-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.garage-head h2{margin:0;font-size:25px}.garage-head span{font-size:10px;color:#e5c779}
+.vehicle-list{display:grid;gap:10px}
+.vehicle-card{display:flex;align-items:center;gap:13px;text-align:right;padding:13px;border:1px solid #d6b66b88;border-radius:15px;background:linear-gradient(110deg,#173c3b,#0b2224);color:#fff;min-height:78px}
+.vehicle-icon{width:58px;height:48px;display:grid;place-items:center;border-radius:11px;background:#d6b66b20;color:#e7c879;font-size:27px}
+.vehicle-card b{display:block;font-size:14px}.vehicle-card small{display:block;color:#a9c1b7;font-size:10px;margin-top:4px}
+.vehicle-card.active{border-color:#f2d48a;background:linear-gradient(110deg,#315b4d,#102b2c);box-shadow:inset 0 0 0 1px #d6b66b55}
+.garage-actions{display:flex;gap:9px;margin-top:15px}.garage-actions button{flex:1}
+#homeBtn{display:none;position:fixed;z-index:7;right:8px;bottom:132px;border:1px solid #d6b66b;border-radius:10px;padding:7px 10px;background:#092326ef;color:#fff;font-size:10px;font-weight:800}
+body:not(.menu-open) #homeBtn{display:block}
+@media(min-width:700px){.front-hero{padding:30px}.front-actions{grid-template-columns:1fr 1fr}.vehicle-list{grid-template-columns:1fr 1fr}.vehicle-card{min-height:96px}}
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div id="mainMenu" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
- <div class="menu-card">
-  <div class="menu-kicker">UNIVERSAL GAME CREATOR STUDIO</div>
-  <div class="menu-title">YEMEN DRIVE</div>
-  <p class="menu-sub">رحلتك تبدأ من هنا — استكشف الطرق الجبلية والقرى اليمنية وقُد مركبتك بحرية.</p>
-  <div class="menu-actions">
-   <button class="menu-action" id="menuStart" type="button">ابدأ الرحلة</button>
-   <button class="menu-action secondary" id="menuGarage" type="button">اختيار المركبة</button>
+ <div class="front-wrap">
+  <div class="front-top"><span>UGCS · YEMEN DRIVE</span><span class="front-mark">الإصدار التجريبي</span></div>
+  <section class="front-hero">
+   <div class="front-eyebrow">رحلات القيادة والاستكشاف</div>
+   <div class="front-title">طُرُق اليمن</div>
+   <p class="front-desc">انطلق في طرق جبلية يمنية، اختر مركبتك، وتحكم بقيادتك بحرية في الهجر بني الطربي.</p>
+   <div class="front-stats"><div class="front-stat"><b>3</b><span>مركبات متاحة</span></div><div class="front-stat"><b>3D</b><span>قيادة حرة</span></div><div class="front-stat"><b>📻</b><span>راديو السيارة</span></div></div>
+   <div class="front-actions"><button class="front-btn" id="menuStart" type="button">ابدأ الرحلة</button><button class="front-btn secondary" id="menuGarage" type="button">المرآب · المركبات</button></div>
+  </section>
+  <div class="front-note">الهجر بني الطربي · مشروع مستقل قيد التطوير</div>
+ </div>
+</div>
+<div id="garageScreen" hidden role="dialog" aria-modal="true" aria-label="مرآب المركبات">
+ <div class="front-wrap">
+  <div class="garage-head"><h2>مرآب المركبات</h2><span>اختر مركبتك</span></div>
+  <div class="vehicle-list">
+   <button class="vehicle-card active" data-vehicle="lc40"><span class="vehicle-icon">🚙</span><span><b>لاندكروزر 40</b><small>كلاسيكية · سقف قابل لتغيير اللون</small></span></button>
+   <button class="vehicle-card" data-vehicle="lc60"><span class="vehicle-icon">🚙</span><span><b>لاندكروزر 60</b><small>هيكل مع خط جانبي اختياري</small></span></button>
+   <button class="vehicle-card" data-vehicle="pickup"><span class="vehicle-icon">🛻</span><span><b>بيك أب 70</b><small>غمارة واحدة · صندوق خلفي</small></span></button>
   </div>
-  <div class="menu-foot">نسخة تجريبية قيد التطوير · الهجر بني الطربي</div>
+  <div class="garage-actions"><button class="front-btn secondary" id="garageBack" type="button">رجوع</button><button class="front-btn" id="garageDrive" type="button">قيادة المركبة</button></div>
+  <div class="front-note">يمكنك تخصيص ألوان المركبة من شاشة القيادة.</div>
  </div>
 </div>
 <button id="homeBtn" type="button">القائمة الرئيسية</button>
@@ -146,17 +176,24 @@
 <script>
 (function(){
  const menu=document.getElementById('mainMenu');
- const closeMenu=()=>{menu.hidden=true;};
- document.getElementById('menuStart').addEventListener('click',closeMenu);
- document.getElementById('menuGarage').addEventListener('click',()=>{
-  closeMenu();
-  const selector=document.getElementById('garage');
-  selector.focus();
-  selector.click();
- });
- document.getElementById('homeBtn').addEventListener('click',()=>{
-  menu.hidden=false;
- });
+ const garageScreen=document.getElementById('garageScreen');
+ const garageSelect=document.getElementById('garage');
+ const cards=[...document.querySelectorAll('[data-vehicle]')];
+ let selected='lc40';
+ document.body.classList.add('menu-open');
+ const showHome=()=>{garageScreen.hidden=true;menu.hidden=false;document.body.classList.add('menu-open');};
+ const enterDrive=()=>{menu.hidden=true;garageScreen.hidden=true;document.body.classList.remove('menu-open');};
+ const showGarage=()=>{menu.hidden=true;garageScreen.hidden=false;document.body.classList.add('menu-open');};
+ const chooseVehicle=id=>{
+  selected=id;garageSelect.value=id;garageSelect.dispatchEvent(new Event('change',{bubbles:true}));
+  cards.forEach(card=>card.classList.toggle('active',card.dataset.vehicle===id));
+ };
+ document.getElementById('menuStart').addEventListener('click',enterDrive);
+ document.getElementById('menuGarage').addEventListener('click',showGarage);
+ document.getElementById('garageBack').addEventListener('click',showHome);
+ document.getElementById('garageDrive').addEventListener('click',enterDrive);
+ cards.forEach(card=>card.addEventListener('click',()=>chooseVehicle(card.dataset.vehicle)));
+ document.getElementById('homeBtn').addEventListener('click',showHome);
 })();
 </script>
 <script type="importmap">
