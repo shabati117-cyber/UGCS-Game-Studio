@@ -346,6 +346,21 @@ const roadSegments=220,roadVertices=[],roadUvs=[],roadIndices=[];
 for(let i=0;i<=roadSegments;i++){const u=i/roadSegments,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize(),width=3.7+Math.sin(u*19)*.48+Math.sin(u*43)*.22;for(const side of [-1,1]){const ripple=Math.sin(i*2.7+side*1.4)*.035+Math.sin(i*.73)*.045,edge=side*width+ripple;roadVertices.push(p.x+n.x*edge,p.y+.035+Math.abs(ripple)*.18,p.z+n.z*edge);roadUvs.push(side===-1?0:1,u*15)}if(i<roadSegments){const a=i*2;roadIndices.push(a,a+1,a+2,a+1,a+3,a+2)}}
 const ruralRoadGeo=new THREE.BufferGeometry();ruralRoadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));ruralRoadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));ruralRoadGeo.setIndex(roadIndices);ruralRoadGeo.computeVertexNormals();
 const road=new THREE.Mesh(ruralRoadGeo,ruralRoadMat);road.receiveShadow=true;scene.add(road);
+// Two shallow, ground-hugging tire-worn bands add subtle use to the dirt surface.
+// They are flat ribbons (not raised tubes), follow every bend and stay inside the drivable width.
+const tireWearMat=new THREE.MeshStandardMaterial({color:0x493b2b,roughness:1,transparent:true,opacity:.24,depthWrite:false});
+function addTireWear(offset){
+ const v=[],ix=[],steps=roadSegments;
+ for(let i=0;i<=steps;i++){
+  const u=i/steps,p=curve.getPointAt(u),t=curve.getTangentAt(u).normalize(),n=new THREE.Vector3(t.z,0,-t.x).normalize();
+  const wobble=Math.sin(i*.37+offset*2)*.045,center=offset+wobble,half=.105+Math.sin(i*.21)*.018;
+  for(const side of [-1,1])v.push(p.x+n.x*(center+side*half),p.y+.047,p.z+n.z*(center+side*half));
+  if(i<steps){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();
+ const band=new THREE.Mesh(g,tireWearMat);band.renderOrder=2;band.receiveShadow=true;scene.add(band);
+}
+addTireWear(-1.18);addTireWear(1.18);
 // Natural dirt shoulders without painted highway lines or roadside posts.
 const shoulderMat=mat(0x76664f,1);
 // No raised tubular road-edge rails: the shoulders remain natural dirt.
