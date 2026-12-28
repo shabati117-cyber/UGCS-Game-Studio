@@ -130,6 +130,27 @@ body:not(.menu-open) #homeBtn{display:block}
  #controls .pedal{display:flex!important;flex:0 0 58px!important;width:58px!important;height:100px!important;font-size:13px!important}
  #controls .pedal.gas{display:flex!important;flex:0 0 58px!important;width:58px!important;height:112px!important;background:linear-gradient(145deg,#347b64,#102b2c)!important;border-color:#e4c477!important}
 }
+
+/* Compact radio panel on phone; scope by the real #radio element. */
+#radio{
+ box-sizing:border-box!important;
+ width:min(238px,34vw)!important;
+ max-width:min(238px,34vw)!important;
+ padding:6px 7px!important;
+ top:66px!important;
+ left:8px!important;
+ right:auto!important;
+ font-size:10px!important;
+}
+#radio .radio-title{font-size:11px!important;margin:0 0 4px!important}
+#radio .radio-row{gap:4px!important;margin-top:4px!important}
+#radio button,#radio select{min-width:0!important;padding:5px 6px!important;font-size:10px!important}
+#radio .radio-volume{gap:4px!important;font-size:9px!important}
+#radio #radioStatus{font-size:8px!important;line-height:1.25!important;margin-top:3px!important}
+@media(max-width:500px){
+ #radio{width:238px!important;max-width:calc(100vw - 120px)!important}
+ #radio select{max-width:100%!important}
+}
 </style>
 </head>
 <body>
@@ -489,9 +510,15 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
-  // The source GLB uses Y for vehicle length and negative Z for height.
-  // Rotate +90 degrees around X to map source height to Three.js up (positive Y).
-  model.rotation.set(Math.PI/2,0,0);
+  // Source GLB axes: X is vertical, Y is vehicle length, Z is vehicle width.
+  // Map source X -> world Y (up), source Y -> world Z (forward), source Z -> world X (width).
+  const axisFix=new THREE.Matrix4().set(
+    0,0,1,0,
+    1,0,0,0,
+    0,1,0,0,
+    0,0,0,1
+  );
+  model.quaternion.setFromRotationMatrix(axisFix);
   model.updateMatrixWorld(true);
   const chosenBounds=new THREE.Box3().setFromObject(model);
   const bounds=chosenBounds,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
