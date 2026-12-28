@@ -110,6 +110,17 @@ body.menu-open #top,body.menu-open #hint,body.menu-open #worldPanel,body.menu-op
 #homeBtn{display:none;position:fixed;z-index:7;right:8px;bottom:132px;border:1px solid #d6b66b;border-radius:10px;padding:7px 10px;background:#092326ef;color:#fff;font-size:10px;font-weight:800}
 body:not(.menu-open) #homeBtn{display:block}
 @media(min-width:700px){.front-hero{padding:30px}.front-actions{grid-template-columns:1fr 1fr}.vehicle-list{grid-template-columns:1fr 1fr}.vehicle-card{min-height:96px}}
+
+/* Mobile HUD sizing: keep the radio compact and leave the vehicle visible. */
+#radio{width:min(250px,38vw)!important;max-width:38vw!important;padding:6px!important;top:66px!important;left:8px!important;border-radius:11px!important}
+#radio .radio-title{font-size:11px!important;margin-bottom:4px!important}
+#radio .radio-row{gap:4px!important}
+#radio button,#radio label,#radio select{padding:5px 6px!important;font-size:10px!important}
+#radio .radio-volume{gap:4px!important;font-size:9px!important}
+#radio input[type=range]{min-width:40px}
+#track{font-size:9px!important;margin-top:4px!important}
+#radioStatus{font-size:8px!important;margin-top:3px!important}
+@media(max-width:390px){#radio{width:38vw!important;max-width:38vw!important;top:66px!important;left:8px!important}}
 </style>
 </head>
 <body>
@@ -469,22 +480,12 @@ function loadFJ40Model(){
  loader.load(assetUrl,gltf=>{
   try{
   const model=gltf.scene;
-  // Determine which side of the source model is the road-facing underside by locating its wheel nodes.
-  // This avoids guessing the sign of the source GLB's axis conversion.
-  const wheelPivots=new Set();
-  model.traverse(o=>{if(!o.isMesh&&!o.isGroup)return;const n=(o.name||'').toLowerCase();if(/wheel|tire|tyre/.test(n)&&o.parent&&o.parent.isGroup&&!/rim|hub/.test(n))wheelPivots.add(o.parent)});
-  let chosenBounds=null,bestUprightScore=-Infinity,chosenSign=Math.PI/2;
-  for(const sign of [Math.PI/2,-Math.PI/2]){
-   model.rotation.set(sign,0,0);model.updateMatrixWorld(true);
-   const candidateBounds=new THREE.Box3().setFromObject(model);
-   const wheelYs=[...wheelPivots].map(p=>{const q=new THREE.Vector3();p.getWorldPosition(q);return q.y});
-   const bodyMid=candidateBounds.getCenter(new THREE.Vector3()).y;
-   const wheelMid=wheelYs.length?wheelYs.reduce((a,b)=>a+b,0)/wheelYs.length:candidateBounds.min.y;
-   const score=bodyMid-wheelMid;
-   if(score>bestUprightScore){bestUprightScore=score;chosenSign=sign;chosenBounds=candidateBounds;}
-  }
-  model.rotation.set(chosenSign,0,0);model.updateMatrixWorld(true);
-  const bounds=chosenBounds||new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  // The source GLB uses Y for vehicle length and negative Z for height.
+  // Rotate +90 degrees around X to map source height to Three.js up (positive Y).
+  model.rotation.set(Math.PI/2,0,0);
+  model.updateMatrixWorld(true);
+  const chosenBounds=new THREE.Box3().setFromObject(model);
+  const bounds=chosenBounds,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=4.05/size.z;
   model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
