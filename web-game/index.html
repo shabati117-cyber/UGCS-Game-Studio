@@ -121,6 +121,15 @@ body:not(.menu-open) #homeBtn{display:block}
 #track{font-size:9px!important;margin-top:4px!important}
 #radioStatus{font-size:8px!important;margin-top:3px!important}
 @media(max-width:390px){#radio{width:38vw!important;max-width:38vw!important;top:66px!important;left:8px!important}}
+
+/* Keep both driving pedals visible on narrow phone screens. */
+@media(max-width:700px){
+ #controls{left:8px!important;right:8px!important;bottom:12px!important;display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:6px!important}
+ #controls .group{position:relative!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;max-width:calc(100vw - 170px)!important;align-items:flex-end!important}
+ #controls .pedals{position:relative!important;display:flex!important;flex:0 0 auto!important;gap:6px!important;align-items:flex-end!important;z-index:9!important}
+ #controls .pedal{display:flex!important;flex:0 0 58px!important;width:58px!important;height:100px!important;font-size:13px!important}
+ #controls .pedal.gas{display:flex!important;flex:0 0 58px!important;width:58px!important;height:112px!important;background:linear-gradient(145deg,#347b64,#102b2c)!important;border-color:#e4c477!important}
+}
 </style>
 </head>
 <body>
