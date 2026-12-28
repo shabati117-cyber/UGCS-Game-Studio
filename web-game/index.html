@@ -395,17 +395,17 @@ villageLane(-112,4,-1,1.8);
 // Navigation is shown on the minimap and destination beacon, not as a misplaced 3D rail.
 // Natural village street shoulders replace highway-style roadside posts.
 // Terraced contours and small agricultural patches
-for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-95+row*28;const terrace=new THREE.Mesh(new THREE.BoxGeometry(27,.35,12),mat((row+j)%2?0x71835a:0x819064));terrace.position.set(x,.45,z);terrace.rotation.y=(j%2-.5)*.08;terrace.receiveShadow=true;scene.add(terrace)}
+for(let row=0;row<6;row++)for(let j=0;j<8;j++){const x=-150+j*42+(row%2)*12,z=-95+row*28;const terrace=new THREE.Mesh(new THREE.BoxGeometry(27,.35,12),mat((row+j)%2?0x71835a:0x819064));terrace.position.set(x,terrainHeight(x,z)+.18,z);terrace.rotation.y=(j%2-.5)*.08;terrace.receiveShadow=true;scene.add(terrace)}
 // Stone village houses: layered stone walls, flat roofs, arched-looking dark window recesses.
 function house(x,z,w=12,h=12,d=10){const group=new THREE.Group();const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone);wall.position.y=h/2;wall.castShadow=true;wall.receiveShadow=true;group.add(wall);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.65,d+1),mat(0x554e43));roof.position.y=h+.32;group.add(roof);
 for(let level=0;level<Math.max(1,Math.floor(h/4));level++)for(let col=0;col<2;col++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.1,.16),dark);win.position.set((col-.5)*w*.48,2.5+level*3.4,d/2+.09);group.add(win);const lintel=new THREE.Mesh(new THREE.TorusGeometry(.68,.12,6,12,Math.PI),stone);lintel.rotation.z=Math.PI;lintel.position.set(win.position.x,win.position.y+1.02,d/2+.1);group.add(lintel)}
-stoneDetails(group,w,h,d);group.position.set(x,0,z);group.userData.solid={x,z,r:Math.max(w,d)*.62};scene.add(group)}
+stoneDetails(group,w,h,d);group.position.set(x,terrainHeight(x,z),z);group.userData.solid={x,z,r:Math.max(w,d)*.62};scene.add(group)}
 [[-55,-52,13,16,12],[-78,-35,11,13,10],[-48,-12,14,18,12],[-88,-5,12,14,11],[58,-78,14,17,12],[82,-55,12,14,10],[62,-25,11,12,10],[100,-8,14,16,12]].forEach(a=>house(...a));
 // More convincing village dressing: layered stone courses, wooden lintels, doors, roof parapets and scattered trees.
 function tree(x,z,scale=1){
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,3.2*scale,7),mat(0x594633));trunk.position.set(x,1.6*scale,z);trunk.castShadow=true;scene.add(trunk);
- for(let k=0;k<4;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.0-k*.18)*scale,1),mat(k%2?0x536b42:0x687c4d));crown.position.set(x+(Math.random()-.5)*.8*scale,3.1*scale+k*.62*scale,z+(Math.random()-.5)*.8*scale);crown.scale.set(1,.8,1);crown.castShadow=true;scene.add(crown)}
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.34*scale,3.2*scale,7),mat(0x594633));trunk.position.set(x,terrainHeight(x,z)+1.6*scale,z);trunk.castShadow=true;scene.add(trunk);
+ for(let k=0;k<4;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.0-k*.18)*scale,1),mat(k%2?0x536b42:0x687c4d));crown.position.set(x+(Math.random()-.5)*.8*scale,terrainHeight(x,z)+3.1*scale+k*.62*scale,z+(Math.random()-.5)*.8*scale);crown.scale.set(1,.8,1);crown.castShadow=true;scene.add(crown)}
 }
 function stoneDetails(group,w,h,d){
  const course=mat(0x756b5b),wood=mat(0x493b2c);
@@ -428,7 +428,7 @@ function yardWall(x,z,length,angle=0){
   stoneBlock.position.set(-length/2+.4+i*.8,.88+(i%2)*.025,0);stoneBlock.rotation.y=(i%3-1)*.025;stoneBlock.castShadow=true;g.add(stoneBlock);
  }
  for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.82,1.35,.82),wallMat);post.position.set(side*(length/2+.15),.67,0);post.castShadow=true;g.add(post)}
- g.position.set(x,0,z);g.rotation.y=angle;g.userData.solid={x,z,r:length*.46+1.4};scene.add(g);
+ g.position.set(x,terrainHeight(x,z),z);g.rotation.y=angle;g.userData.solid={x,z,r:length*.46+1.4};scene.add(g);
 }
 [[-67,-43,10,.15],[-94,-12,8,-.25],[70,-68,9,.35],[91,-25,8,-.2],[-39,-91,7,.1]].forEach(v=>yardWall(...v));
 function villageWaterTrough(x,z){
@@ -436,7 +436,7 @@ function villageWaterTrough(x,z){
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.72,1.15),basin);body.position.y=.36;body.castShadow=true;g.add(body);
  const inside=new THREE.Mesh(new THREE.BoxGeometry(1.72,.055,.72),water);inside.position.y=.735;g.add(inside);
  for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.BoxGeometry(2.35,.16,.12),basin);rim.position.set(0,.78,side*.54);g.add(rim)}
- g.position.set(x,0,z);scene.add(g);
+ g.position.set(x,terrainHeight(x,z),z);scene.add(g);
 }
 [[-103,-48],[108,-61],[-25,-119]].forEach(v=>villageWaterTrough(...v));
 function firewoodStack(x,z){
@@ -444,7 +444,7 @@ function firewoodStack(x,z){
  for(let row=0;row<3;row++)for(let j=0;j<4;j++){
   const log=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1.25,7),wood);log.rotation.z=Math.PI/2;log.rotation.x=(j%2)*.07;log.position.set((j-1.5)*.24,.16+row*.27,(row%2)*.12);log.castShadow=true;g.add(log);
  }
- g.position.set(x,0,z);scene.add(g);
+ g.position.set(x,terrainHeight(x,z),z);scene.add(g);
 }
 [[-83,-48],[76,-83],[112,-21]].forEach(v=>firewoodStack(...v));
 // Landmark cluster: a modest village mosque, its small minaret, and the exposed ridge rock.
@@ -458,15 +458,15 @@ function mosque(){
  const balcony=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.35,.45,10),mat(0x8c806b));balcony.position.y=10.4;tower.add(balcony);
  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.58,.72,3.2,10),mat(0xd0c7b3));upper.position.y=12.1;tower.add(upper);
  const cap=new THREE.Mesh(new THREE.ConeGeometry(.8,1.5,10),mat(0x766b58));cap.position.y=14.45;tower.add(cap);tower.position.set(5,0,-1);g.add(tower);
- g.position.set(37,0,-45);scene.add(g);
+ g.position.set(37,terrainHeight(37,-45),-45);scene.add(g);
 }
 mosque();
-const ridgeRock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x625f56));ridgeRock.position.set(148,18,-155);ridgeRock.scale.set(18,25,30);ridgeRock.rotation.set(.18,.4,.12);ridgeRock.castShadow=true;scene.add(ridgeRock);
+const ridgeRock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),mat(0x625f56));ridgeRock.position.set(148,terrainHeight(148,-155)+18,-155);ridgeRock.scale.set(18,25,30);ridgeRock.rotation.set(.18,.4,.12);ridgeRock.castShadow=true;scene.add(ridgeRock);
 // A visible village water line following the lower terrace edge.
 const pipePoints=[new THREE.Vector3(-150,2,-105),new THREE.Vector3(-95,2.5,-112),new THREE.Vector3(-35,3,-116),new THREE.Vector3(25,2.7,-118),new THREE.Vector3(92,2.2,-112),new THREE.Vector3(145,1.8,-102)];
 const waterPipe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pipePoints),90,.22,8,false),mat(0x626e70,.42,.55));waterPipe.castShadow=true;scene.add(waterPipe);
 // Utility poles
-for(let i=0;i<8;i++){const p=curve.getPoint(.1+i*.1);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,9,7),mat(0x55483b));pole.position.set(p.x+9,4.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(3,.18,.2),mat(0x51483d));arm.position.set(p.x+9,8.4,p.z);scene.add(arm)}
+for(let i=0;i<8;i++){const p=curve.getPoint(.1+i*.1);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,9,7),mat(0x55483b));pole.position.set(p.x+9,terrainHeight(p.x+9,p.z)+4.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(3,.18,.2),mat(0x51483d));arm.position.set(p.x+9,terrainHeight(p.x+9,p.z)+8.4,p.z);scene.add(arm)}
 // Detailed modular 4x4 vehicle family: classic short-wheelbase, long-wheelbase and pickup.
 let car=new THREE.Group();scene.add(car);let wheels=[];
 const paint=mat(0xc5a35e,.34,.22),black=mat(0x171b1b,.8),chrome=mat(0xb9b8a9,.28,.75),lampMat=new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0x9b7d38,emissiveIntensity:.45});
