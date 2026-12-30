@@ -337,6 +337,32 @@ for(let i=0;i<terrainPositions.length;i+=3){
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
 const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
 const mountainTerrain=new THREE.Mesh(terrainGeo,terrainMat);mountainTerrain.receiveShadow=true;mountainTerrain.castShadow=true;scene.add(mountainTerrain);
+
+// Deterministic rocky outcrops on the mountain shoulders. Keep the road corridor and
+// village building pads clear; place every stone directly on the generated terrain.
+const outcropGeo=new THREE.DodecahedronGeometry(1,1);
+const outcropMats=[mat(0x69675f,1),mat(0x81796a,1),mat(0x5b5b55,1)];
+const outcropCounts=[170,125,85];
+for(let layer=0;layer<outcropMats.length;layer++){
+ const batch=new THREE.InstancedMesh(outcropGeo,outcropMats[layer],outcropCounts[layer]);
+ const dummy=new THREE.Object3D();let placed=0,attempt=0;
+ while(placed<outcropCounts[layer]&&attempt<outcropCounts[layer]*12){
+  const seed=attempt+layer*971;
+  const rand=n=>{const v=Math.sin(seed*127.1+n*311.7)*43758.5453;return v-Math.floor(v)};
+  const x=(rand(1)-.5)*560,z=(rand(2)-.5)*560;
+  const h=terrainHeight(x,z);
+  if(h<5.5){attempt++;continue}
+  let roadGap=Infinity;for(let k=0;k<terrainSamples.length;k+=3){const p=terrainSamples[k];roadGap=Math.min(roadGap,Math.hypot(x-p.x,z-p.z))}
+  let settlementGap=Infinity;for(const [sx,sz,r] of settlementPads)settlementGap=Math.min(settlementGap,Math.hypot(x-sx,z-sz)-r);
+  if(roadGap<19||settlementGap<14){attempt++;continue}
+  const size=.7+rand(3)*2.8;
+  dummy.position.set(x,h+size*.22,z);
+  dummy.scale.set(size*(.8+rand(4)*.7),size*(.55+rand(5)*.8),size*(.8+rand(6)*.7));
+  dummy.rotation.set(rand(7)*.4,rand(8)*Math.PI,rand(9)*.35);
+  dummy.updateMatrix();batch.setMatrixAt(placed++,dummy.matrix);attempt++;
+ }
+ batch.count=placed;batch.instanceMatrix.needsUpdate=true;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
+}
 const dirtCanvas=document.createElement('canvas');dirtCanvas.width=512;dirtCanvas.height=512;
 const dirtCtx=dirtCanvas.getContext('2d');dirtCtx.fillStyle='#88765c';dirtCtx.fillRect(0,0,512,512);
 for(let i=0;i<18000;i++){const shade=Math.floor(75+Math.random()*75);dirtCtx.fillStyle='rgba('+shade+','+Math.floor(shade*.84)+','+Math.floor(shade*.63)+','+(0.08+Math.random()*.2)+')';const r=.4+Math.random()*3.4;dirtCtx.beginPath();dirtCtx.ellipse(Math.random()*512,Math.random()*512,r*1.5,r,Math.random()*3.14,0,Math.PI*2);dirtCtx.fill()}
