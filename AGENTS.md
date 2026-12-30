@@ -1,0 +1,3 @@
+# Agent instructions
+
+For every game-development task, first read `.agents/skills/router/SKILL.md` and follow the best matching installed skill. This repository contains a Unity studio foundation and a separate Three.js browser driving preview: identify the actual target subproject before choosing APIs. For the browser preview, use the installed Three.js scene setup, GLB loading, camera, physics and performance guidance. Preserve existing features and assets; make the smallest scoped change, inspect the diff, and run relevant checks before claiming success. Never replace the project's engine or rewrite unrelated systems without explicit approval.
